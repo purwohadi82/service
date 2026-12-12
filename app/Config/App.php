@@ -9,25 +9,84 @@ class App extends BaseConfig
     /**
      * Konstruktur: menyesuaikan baseURL dengan host yang dipakai.
      *
-     * - http://service.test/      -> virtual host (root = public/)
+     * - http://service.nowahn.com/  -> hosting (root = folder public/)
+     * - http://service.test/        -> virtual host Laragon (root = folder public/)
      * - http://localhost/service/public/ -> akses langsung via path
+     * - http://localhost:8080/      -> php spark serve
      */
     public function __construct()
     {
         parent::__construct();
 
+        // Perintah CLI (php spark) memakai app.baseURL dari .env
         if (is_cli()) {
             return;
         }
 
-        $host   = (string) ($_SERVER['HTTP_HOST'] ?? '');
-        $https  = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['SERVER_PORT'] ?? null) == 443);
+        $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
 
-        if (preg_match('/^service\.test(?::\d+)?$/', $host) === 1) {
-            $this->baseURL   = ($https ? 'https' : 'http') . '://' . $host . '/';
-            $this->indexPage = '';
+        if ($host === '') {
+            return;
         }
+
+        $https = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['SERVER_PORT'] ?? '') == '443')
+            || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+
+        $scheme = $https ? 'https' : 'http';
+        $name   = (string) preg_replace('/:\d+$/', '', $host);   // hostname tanpa port
+        $port   = (string) preg_replace('/^[^:]*:/', '', $host); // port (kosong jika tidak ada)
+
+        // Semua akses memakai URL bersih (tanpa index.php)
+        $this->indexPage = '';
+
+        if ($name === 'service.test') {
+            // Virtual host Laragon -> root server = folder public/
+            $this->baseURL = $scheme . '://' . $host . '/';
+
+            return;
+        }
+
+        if ($this->isLocalHostname($name)) {
+            // Komputer lokal
+            if ($port === '8080') {
+                // php spark serve -> folder public/ disajikan di root
+                $this->baseURL = $scheme . '://' . $host . '/';
+            } else {
+                $this->baseURL = $scheme . '://' . $host . '/service/public/';
+            }
+
+            return;
+        }
+
+        // Server hosting / domain lain -> root domain
+        $this->baseURL = $scheme . '://' . $host . '/';
+    }
+
+    /**
+     * True untuk hostname komputer lokal (Laragon).
+     */
+    private function isLocalHostname(string $name): bool
+    {
+        if (in_array($name, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+            return true;
+        }
+
+        // Virtual host Laragon (service.test, proyek.test, dst.)
+        if (str_ends_with($name, '.test')) {
+            return true;
+        }
+
+        // IP privat / reserved (akses lewat LAN, mis. http://192.168.1.5/...)
+        if (filter_var($name, FILTER_VALIDATE_IP) !== false) {
+            return filter_var(
+                $name,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+            ) === false;
+        }
+
+        return false;
     }
 
     /**

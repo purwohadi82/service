@@ -1,12 +1,32 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Larang akses langsung ke folder inti aplikasi
+    # ------------------------------------------------------------
+    # Larangan akses langsung ke folder inti aplikasi
+    # ------------------------------------------------------------
     RewriteRule ^(app|system|vendor|writable|tests|database)/ - [F,L]
 
-    # Arahkan semua request ke folder public/
-    RewriteCond %{REQUEST_URI} !^/service/public/
-    RewriteRule ^(.*)$ public/$1 [L,QSA]
+    # ------------------------------------------------------------
+    # Front controller: semua request dialihkan ke folder public/
+    # (diuji bebas "internal redirect loop" pada Apache 2.4)
+    # ------------------------------------------------------------
+
+    # 1. Request yang sudah menunjuk ke dalam public/ dilewati
+    #    (agar tidak terjadi rewrite berulang -> loop/500)
+    RewriteCond %{REQUEST_URI} !^/public/ [NC]
+
+    # 2. File yang benar-benar ada di public/ (assets, uploads, favicon) -> tampilkan
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+    RewriteRule ^(.*)$ public/$1 [L]
+
+    # 3. Folder yang ada di public/ -> tampilkan
+    RewriteCond %{REQUEST_URI} !^/public/ [NC]
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -d
+    RewriteRule ^(.*)$ public/$1 [L]
+
+    # 4. Sisanya (route aplikasi) -> front controller public/index.php
+    RewriteCond %{REQUEST_URI} !^/public/ [NC]
+    RewriteRule ^(.*)$ public/index.php/$1 [L,QSA]
 </IfModule>
 
 Options -Indexes

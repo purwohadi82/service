@@ -56,12 +56,15 @@ CREATE TABLE `kendaraan` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ------------------------------------------------------------
--- 3. Spare part (kode, nama, harga, foto)
+-- 3. Spare part (kode, nama, jenis kendaraan, foto)
+--    harga/satuan/stok hanya dipakai sebagai data pendukung
+--    di halaman input service (bukan di halaman spare part).
 -- ------------------------------------------------------------
 CREATE TABLE `sparepart` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `kode`       VARCHAR(30)  NOT NULL,
   `nama`       VARCHAR(120) NOT NULL,
+  `jenis_kendaraan` ENUM('roda2','roda4','semua') NOT NULL DEFAULT 'semua',
   `harga`      DECIMAL(15,2) NOT NULL DEFAULT 0,
   `satuan`     VARCHAR(20)  DEFAULT 'pcs',
   `stok`       INT          NOT NULL DEFAULT 0,
@@ -178,15 +181,15 @@ INSERT INTO `bengkel` (`id`,`nama`,`alamat`,`telepon`,`jam_buka`,`layanan`,`crea
 (1,'Bengkel Jaya Motor','Jl. Merdeka No. 12, Jakarta','021-5551234','Senin - Sabtu (08.00 - 17.00)','Servis rutin, ganti oli, ban, rem, cvt',NOW()),
 (2,'Bengkel Auto Prima','Jl. Sudirman No. 45, Bekasi','021-8899001','Senin - Minggu (09.00 - 20.00)','Servis besar, body repair, kelistrikan, AC',NOW());
 
-INSERT INTO `sparepart` (`id`,`kode`,`nama`,`harga`,`satuan`,`stok`,`created_at`) VALUES
-(1,'SP-0001','Oli Mesin 10W-40 1L',65000,'liter',50,NOW()),
-(2,'SP-0002','Filter Oli',35000,'pcs',40,NOW()),
-(3,'SP-0003','Busi Iridium',85000,'pcs',30,NOW()),
-(4,'SP-0004','Kampas Rem Depan',150000,'pcs',25,NOW()),
-(5,'SP-0005','Ban Depan 80/90-14',220000,'pcs',15,NOW()),
-(6,'SP-0006','Aki Kering 12V',450000,'pcs',10,NOW()),
-(7,'SP-0007','Filter Udara',55000,'pcs',20,NOW()),
-(8,'SP-0008','V-Belt CVT',175000,'pcs',18,NOW());
+INSERT INTO `sparepart` (`id`,`kode`,`nama`,`jenis_kendaraan`,`harga`,`satuan`,`stok`,`created_at`) VALUES
+(1,'SP-0001','Oli Mesin 10W-40 1L','semua',65000,'liter',50,NOW()),
+(2,'SP-0002','Filter Oli','semua',35000,'pcs',40,NOW()),
+(3,'SP-0003','Busi Iridium','roda2',85000,'pcs',30,NOW()),
+(4,'SP-0004','Kampas Rem Depan','semua',150000,'pcs',25,NOW()),
+(5,'SP-0005','Ban Depan 80/90-14','roda2',220000,'pcs',15,NOW()),
+(6,'SP-0006','Aki Kering 12V','semua',450000,'pcs',10,NOW()),
+(7,'SP-0007','Filter Udara','semua',55000,'pcs',20,NOW()),
+(8,'SP-0008','V-Belt CVT','roda2',175000,'pcs',18,NOW());
 
 INSERT INTO `kendaraan` (`id`,`user_id`,`jenis`,`merk`,`tipe`,`no_pol`,`tahun`,`warna`,`created_at`) VALUES
 (1,1,'roda2','Honda','Vario 160','B 1234 ABC',2023,'Putih',NOW()),

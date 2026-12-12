@@ -101,6 +101,9 @@ class Service extends BaseController
             'keluhan'             => 'permit_empty|max_length[1000]',
             'teknisi'             => 'permit_empty|max_length[100]',
             'biaya_jasa'          => 'permit_empty|numeric|greater_than_equal_to[0]',
+            'sp_id.*'             => 'permit_empty|integer',
+            'sp_qty.*'            => 'permit_empty|integer|greater_than_equal_to[1]',
+            'sp_harga.*'          => 'permit_empty|numeric|greater_than_equal_to[0]',
             'status'              => 'required|in_list[dijadwalkan,diproses,selesai]',
             'catatan'             => 'permit_empty|max_length[1000]',
             'next_service_date'   => 'permit_empty|valid_date',
@@ -112,8 +115,9 @@ class Service extends BaseController
         }
 
         // Rincian spare part
-        $spIds = (array) $this->request->getPost('sp_id');
-        $qtys  = (array) $this->request->getPost('sp_qty');
+        $spIds  = (array) $this->request->getPost('sp_id');
+        $qtys   = (array) $this->request->getPost('sp_qty');
+        $hargas = (array) $this->request->getPost('sp_harga');
 
         $items = [];
         $totalParts = 0.0;
@@ -131,18 +135,29 @@ class Service extends BaseController
                 continue;
             }
 
-            $subtotal = (float) $sp->harga * $qty;
+            // Harga satuan diinput manual pada form; bila kosong,
+            // pakai harga default dari data master spare part.
+            $hargaInput = isset($hargas[$i]) ? trim((string) $hargas[$i]) : '';
+            $harga = $hargaInput !== ''
+                ? (float) preg_replace('/\D/', '', $hargaInput)
+                : (float) round((float) $sp->harga);
+
+            if ($harga < 0) {
+                $harga = 0.0;
+            }
+
+            $subtotal = $harga * $qty;
             $items[]  = [
                 'sparepart_id' => $spId,
                 'nama'         => $sp->nama,
                 'qty'          => $qty,
-                'harga_satuan' => (float) $sp->harga,
+                'harga_satuan' => $harga,
                 'subtotal'     => $subtotal,
             ];
             $totalParts += $subtotal;
         }
 
-        $biayaJasa = (float) ($this->request->getPost('biaya_jasa') ?: 0);
+        $biayaJasa = (float) preg_replace('/\D/', '', (string) ($this->request->getPost('biaya_jasa') ?? ''));
         $total     = $totalParts + $biayaJasa;
 
         $data = [

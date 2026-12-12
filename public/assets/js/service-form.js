@@ -23,23 +23,70 @@
         return isNaN(n) ? 0 : n;
     };
 
+    // Angka rupiah: buang pemisah ribuan ("1.500" -> 1500)
+    var rupiahAngka = function (v) {
+        var s = String(v == null ? '' : v).replace(/[^\d]/g, '');
+        return s === '' ? 0 : parseInt(s, 10);
+    };
+
+    // Angka dari data master (bukan hasil ketikan user): "65000" / 65000 -> 65000
+    var hargaMaster = function (v) {
+        var n = Number(v);
+        return isNaN(n) ? 0 : Math.round(n);
+    };
+
+    // Label jenis kendaraan spare part
+    var labelJenis = function (j) {
+        return j === 'roda2' ? 'Roda 2' : (j === 'roda4' ? 'Roda 4' : 'Semua');
+    };
+
+    // Harga default sebuah spare part (dari data master)
+    var hargaDefault = function (sparepartId) {
+        var id = String(sparepartId || '');
+        var found = null;
+        data.forEach(function (sp) {
+            if (String(sp.id) === id) {
+                found = sp;
+            }
+        });
+        return found ? hargaMaster(found.harga) : 0;
+    };
+
     // ---- Bangun baris item baru ----
-    function buatBaris(sparepartId, qty) {
+    function buatBaris(sparepartId, qty, harga) {
         var node = tpl.content.firstElementChild.cloneNode(true);
         var sel  = node.querySelector('[data-sp]');
+        var inp  = node.querySelector('[data-harga-input]');
 
         data.forEach(function (sp) {
             var opt   = document.createElement('option');
             opt.value = sp.id;
-            opt.textContent = sp.kode + ' - ' + sp.nama + ' (' + rupiah(sp.harga) + ')';
+            opt.textContent = sp.kode + ' - ' + sp.nama +
+                ' (' + labelJenis(sp.jenis) + ')';
             opt.setAttribute('data-harga', sp.harga);
+            opt.setAttribute('data-jenis', sp.jenis || 'semua');
             sel.appendChild(opt);
         });
 
         sel.value = sparepartId || '';
         node.querySelector('[data-qty]').value = qty || 1;
 
-        sel.addEventListener('change', function () { updateBaris(node); hitungTotal(); });
+        // Harga: pakai harga tersimpan (edit) -> harga default master -> kosong
+        if (harga !== undefined && harga !== null && harga !== '') {
+            inp.value = Number(harga).toLocaleString('id-ID');
+        } else if (sel.value) {
+            inp.value = hargaDefault(sel.value).toLocaleString('id-ID');
+        }
+
+        sel.addEventListener('change', function () {
+            // Isi otomatis harga default bila kolom harga masih kosong
+            if (inp.value.replace(/\D/g, '') === '' && sel.value) {
+                inp.value = hargaDefault(sel.value).toLocaleString('id-ID');
+            }
+            updateBaris(node);
+            hitungTotal();
+        });
+        inp.addEventListener('input', function () { updateBaris(node); hitungTotal(); });
         node.querySelector('[data-qty]').addEventListener('input', function () { updateBaris(node); hitungTotal(); });
         node.querySelector('[data-hapus]').addEventListener('click', function () {
             node.remove();
@@ -55,9 +102,13 @@
     function updateBaris(node) {
         var opt  = node.querySelector('[data-sp] option:checked');
         var qty  = angka(node.querySelector('[data-qty]').value);
-        var hrg  = angka(opt ? opt.getAttribute('data-harga') : 0);
+        var hrg  = rupiahAngka(node.querySelector('[data-harga-input]').value);
 
-        node.querySelector('[data-harga]').textContent = '@ ' + rupiah(hrg);
+        // Bila harga belum diisi, pakai harga default master
+        if (hrg === 0 && opt) {
+            hrg = hargaMaster(opt.getAttribute('data-harga'));
+        }
+
         node.querySelector('[data-subtotal]').textContent = rupiah(hrg * qty);
     }
 
@@ -68,11 +119,16 @@
         daftar.querySelectorAll('[data-row]').forEach(function (row) {
             var opt = row.querySelector('[data-sp] option:checked');
             var qty = angka(row.querySelector('[data-qty]').value);
-            var hrg = angka(opt ? opt.getAttribute('data-harga') : 0);
-            total  += hrg * qty;
+            var hrg = rupiahAngka(row.querySelector('[data-harga-input]').value);
+
+            if (hrg === 0 && opt) {
+                hrg = hargaMaster(opt.getAttribute('data-harga'));
+            }
+
+            total += hrg * qty;
         });
 
-        total += angka(document.getElementById('biaya_jasa').value);
+        total += rupiahAngka(document.getElementById('biaya_jasa').value);
 
         document.getElementById('totalBiaya').textContent = rupiah(total);
         document.getElementById('totalBiayaInput').value = total;
@@ -149,8 +205,11 @@
 
     // ---- Simpan item yang sudah ada (saat edit / old()) ----
     (itemLama.length ? itemLama : [{ sparepart_id: '', qty: 1 }]).forEach(function (it) {
-        buatBaris(it.sparepart_id, it.qty);
+        buatBaris(it.sparepart_id, it.qty, it.harga);
     });
+
+    // ---- Info awal / hitung ulang total ----
+    hitungTotal();
 
     // Info awal jika sudah terpilih dari input user sebelumnya
     selKendaraan.dispatchEvent(new Event('change'));

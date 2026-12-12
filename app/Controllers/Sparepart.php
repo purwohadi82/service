@@ -5,7 +5,9 @@ namespace App\Controllers;
 use App\Models\SparepartModel;
 
 /**
- * Manajemen spare part (kode, nama, harga, foto).
+ * Manajemen spare part (kode, nama, jenis kendaraan, foto).
+ * Harga, satuan & stok tidak diedit di halaman ini — hanya dipakai
+ * sebagai data pendukung pada halaman input service.
  */
 class Sparepart extends BaseController
 {
@@ -24,7 +26,21 @@ class Sparepart extends BaseController
         $builder->orderBy('kode', 'ASC');
 
         if ($q !== '') {
-            $builder->groupStart()->like('kode', $q)->orLike('nama', $q)->groupEnd();
+            // Pencarian: kode, nama, atau jenis kendaraan
+            // (mis. "roda 2", "roda4", "semua")
+            $jenisCari = [
+                'roda 2'  => 'roda2',
+                'roda2'   => 'roda2',
+                'roda 4'  => 'roda4',
+                'roda4'   => 'roda4',
+                'semua'   => 'semua',
+            ][strtolower($q)] ?? null;
+
+            $builder->groupStart()
+                ->like('kode', $q)
+                ->orLike('nama', $q)
+                ->orWhere('jenis_kendaraan', $jenisCari ?? $q)
+                ->groupEnd();
         }
 
         $rows = $builder->get()->getResult();
@@ -75,11 +91,10 @@ class Sparepart extends BaseController
         }
 
         $rules = [
-            'kode'  => 'required|max_length[30]',
-            'nama'  => 'required|max_length[120]',
-            'harga' => 'required|numeric|greater_than_equal_to[0]',
-            'stok'  => 'permit_empty|integer|greater_than_equal_to[0]',
-            'foto'  => 'mime_in[foto,image/jpeg,image/png,image/webp,image/gif]|max_size[foto,2048]',
+            'kode'            => 'required|max_length[30]',
+            'nama'            => 'required|max_length[120]',
+            'jenis_kendaraan' => 'required|in_list[roda2,roda4,semua]',
+            'foto'            => 'mime_in[foto,image/jpeg,image/png,image/webp,image/gif]|max_size[foto,2048]',
         ];
 
         // Cek keunikan kode (kecuali saat edit sendiri)
@@ -99,11 +114,9 @@ class Sparepart extends BaseController
         }
 
         $data = [
-            'kode'  => $kode,
-            'nama'  => trim((string) $this->request->getPost('nama')),
-            'harga' => (float) str_replace([',', ' '], '', (string) $this->request->getPost('harga')),
-            'satuan'=> trim((string) $this->request->getPost('satuan')) ?: 'pcs',
-            'stok'  => $this->request->getPost('stok') !== '' ? (int) $this->request->getPost('stok') : 0,
+            'kode'            => $kode,
+            'nama'            => trim((string) $this->request->getPost('nama')),
+            'jenis_kendaraan' => (string) $this->request->getPost('jenis_kendaraan'),
         ];
 
         if ($fotoBaru['nama'] !== null) {
@@ -112,10 +125,21 @@ class Sparepart extends BaseController
         }
 
         if ($id > 0) {
-            $this->model->update($id, $data);
+            // Sertakan id agar placeholder {id} pada aturan is_unique terisi,
+            // sehingga kode sendiri tidak dianggap duplikat saat edit.
+            // Field `id` tidak ada di allowedFields, jadi tidak ikut ter-update.
+            $data['id'] = $id;
+
+            if (! $this->model->update($id, $data)) {
+                return redirect()->back()->withInput()->with('error', 'Gagal menyimpan data spare part.');
+            }
+
             session()->setFlashdata('success', 'Spare part berhasil diperbarui.');
         } else {
-            $this->model->insert($data);
+            if (! $this->model->insert($data)) {
+                return redirect()->back()->withInput()->with('error', 'Gagal menyimpan data spare part.');
+            }
+
             session()->setFlashdata('success', 'Spare part berhasil ditambahkan.');
         }
 

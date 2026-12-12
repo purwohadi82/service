@@ -199,6 +199,71 @@ class Database extends Config
         // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
+
+            return;
         }
+
+        // ------------------------------------------------------------
+        // Pilih kredensial database sesuai lingkungan:
+        //   - Lokal (Laragon)  : root / kosong / database `service`
+        //   - Hosting          : nowahnco_service (dibaca dari .env)
+        // ------------------------------------------------------------
+        if ($this->isLocalEnvironment()) {
+            $this->default['hostname'] = 'localhost';
+            $this->default['username'] = 'root';
+            $this->default['password'] = '';
+            $this->default['database'] = 'service';
+        }
+    }
+
+    /**
+     * Deteksi apakah aplikasi berjalan di komputer lokal (Laragon)
+     * atau di server hosting.
+     */
+    private function isLocalEnvironment(): bool
+    {
+        // Perintah CLI (php spark): pakai database lokal bila benar-benar ada
+        if (is_cli()) {
+            if (! function_exists('mysqli_connect')) {
+                return false;
+            }
+
+            $mysqli = @mysqli_connect('localhost', 'root', '', null, 3306);
+
+            if ($mysqli === false) {
+                return false;
+            }
+
+            $result = $mysqli->query("SHOW DATABASES LIKE 'service'");
+            $exists = $result !== false && $result->fetch_assoc() !== null;
+            $mysqli->close();
+
+            return $exists;
+        }
+
+        $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+        $name = (string) preg_replace('/:\d+$/', '', $host);
+
+        // Localhost / loopback
+        if (in_array($name, ['localhost', '127.0.0.1', '[::1]', '::1'], true)) {
+            return true;
+        }
+
+        // Virtual host Laragon (*.test)
+        if (str_ends_with($name, '.test')) {
+            return true;
+        }
+
+        // IP privat / reserved (akses via LAN)
+        if (filter_var($name, FILTER_VALIDATE_IP) !== false) {
+            return filter_var(
+                $name,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+            ) === false;
+        }
+
+        // Selain itu (domain hosting, IP publik, dll) -> pakai .env
+        return false;
     }
 }

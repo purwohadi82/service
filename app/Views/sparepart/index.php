@@ -1,7 +1,7 @@
 <div class="d-flex justify-content-between align-items-center mb-2">
     <div>
         <h1 class="page-title">Spare Part</h1>
-        <p class="page-subtitle">Kode, nama, harga &amp; foto spare part.</p>
+        <p class="page-subtitle">Kode, nama, jenis kendaraan &amp; foto spare part.</p>
     </div>
     <a href="<?= site_url('sparepart/create') ?>" class="btn btn-brand btn-sm px-3">
         <i class="bi bi-plus-lg me-1"></i> Tambah
@@ -11,7 +11,8 @@
 <form class="mb-3" action="<?= site_url('sparepart') ?>" method="get">
     <div class="input-group">
         <span class="input-group-text"><i class="bi bi-search"></i></span>
-        <input type="search" class="form-control" name="q" placeholder="Cari kode atau nama spare part..."
+        <input type="search" class="form-control" name="q"
+               placeholder="Cari kode, nama, atau jenis kendaraan..."
                value="<?= esc($q) ?>">
         <?php if ($q !== ''): ?>
             <a class="input-group-text text-decoration-none" href="<?= site_url('sparepart') ?>" title="Bersihkan">
@@ -45,11 +46,10 @@
 
                 <div class="row-main">
                     <div class="row-title"><?= esc($sp->nama) ?></div>
-                    <div class="row-sub">
+                    <div class="row-sub d-flex align-items-center flex-wrap gap-1">
                         <span class="badge bg-light text-dark border"><?= esc($sp->kode) ?></span>
-                        <span class="ms-1">Stok: <strong><?= (int) $sp->stok ?></strong> <?= esc($sp->satuan) ?></span>
+                        <?= badge_jenis_kendaraan($sp->jenis_kendaraan ?? 'semua') ?>
                     </div>
-                    <div class="fw-bold mt-1" style="color:#0b4a6f"><?= rupiah($sp->harga) ?></div>
                 </div>
 
                 <div class="row-end d-flex flex-column gap-1">

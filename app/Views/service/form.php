@@ -5,6 +5,7 @@ $spJson = array_map(static fn ($s) => [
     'id'    => (int) $s->id,
     'kode'  => $s->kode,
     'nama'  => $s->nama,
+    'jenis' => $s->jenis_kendaraan ?? 'semua',
     'harga' => (float) $s->harga,
     'foto'  => $s->foto,
 ], $sparepart);
@@ -109,6 +110,9 @@ $spJson = array_map(static fn ($s) => [
                 </div>
             </div>
             <input type="hidden" name="total_biaya" id="totalBiayaInput" value="0">
+            <div class="form-text mt-1">
+                Harga spare part terisi otomatis dari data spare part dan boleh diubah sesuai harga aktual.
+            </div>
         </div>
     </div>
 
@@ -165,12 +169,16 @@ $spJson = array_map(static fn ($s) => [
                 <select class="form-select form-select-sm mb-2" data-sp name="sp_id[]" required>
                     <option value="">-- Pilih spare part --</option>
                 </select>
-                <div class="d-flex gap-2 align-items-center">
-                    <div class="input-group input-group-sm" style="width:96px">
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div class="input-group input-group-sm" style="width:88px">
                         <span class="input-group-text">Qty</span>
                         <input type="number" class="form-control" data-qty name="sp_qty[]" min="1" value="1">
                     </div>
-                    <div class="small text-muted flex-grow-1" data-harga>@ Rp 0</div>
+                    <div class="input-group input-group-sm" style="width:150px">
+                        <span class="input-group-text">Rp</span>
+                        <input type="text" inputmode="numeric" class="form-control input-rupiah" data-harga-input
+                               name="sp_harga[]" placeholder="Harga" value="" aria-label="Harga satuan">
+                    </div>
                     <div class="fw-bold small" data-subtotal style="color:#0b4a6f">Rp 0</div>
                     <button type="button" class="btn btn-outline-danger btn-sm btn-icon" data-hapus title="Hapus item">
                         <i class="bi bi-x-lg"></i>
@@ -186,6 +194,7 @@ window.SparepartData = <?= json_encode($spJson, JSON_HEX_TAG | JSON_UNESCAPED_SL
 window.ItemLama = <?= json_encode(array_map(static fn ($i) => [
     'sparepart_id' => (int) $i->sparepart_id,
     'qty'          => (int) $i->qty,
+    'harga'        => (float) $i->harga_satuan,
 ], $items), JSON_HEX_TAG) ?>;
 </script>
 <script src="<?= base_url('assets/js/service-form.js') ?>"></script>

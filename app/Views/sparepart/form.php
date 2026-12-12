@@ -5,7 +5,7 @@
 </a>
 
 <h1 class="page-title"><?= esc($title) ?></h1>
-<p class="page-subtitle">Isi kode, nama, harga, dan foto spare part.</p>
+<p class="page-subtitle">Isi kode, nama, jenis kendaraan, dan foto spare part.</p>
 
 <div class="card">
     <div class="card-body">
@@ -24,27 +24,22 @@
                        placeholder="Oli Mesin 10W-40 1L" value="<?= esc(old('nama', $row->nama ?? '')) ?>" required>
             </div>
 
-            <div class="row g-2">
-                <div class="col-7 mb-3">
-                    <label class="form-label req" for="harga">Harga (Rp)</label>
-                    <div class="input-group">
-                        <span class="input-group-text">Rp</span>
-                        <input type="text" inputmode="numeric" class="form-control input-rupiah" id="harga" name="harga"
-                               placeholder="65000"
-                               value="<?= esc(old('harga', (isset($row->harga) && $row->harga !== '') ? number_format((float) $row->harga, 0, ',', '.') : '')) ?>" required>
-                    </div>
-                </div>
-                <div class="col-5 mb-3">
-                    <label class="form-label" for="satuan">Satuan</label>
-                    <input type="text" class="form-control" id="satuan" name="satuan" maxlength="20"
-                           placeholder="pcs" value="<?= esc(old('satuan', $row->satuan ?? 'pcs')) ?>">
-                </div>
-            </div>
-
             <div class="mb-3">
-                <label class="form-label" for="stok">Stok</label>
-                <input type="number" class="form-control" id="stok" name="stok" min="0"
-                       value="<?= esc(old('stok', $row->stok ?? 0)) ?>">
+                <label class="form-label req">Jenis Kendaraan</label>
+                <div class="btn-group w-100" role="group" aria-label="Jenis kendaraan">
+                    <input type="radio" class="btn-check" name="jenis_kendaraan" id="jkRoda2" value="roda2"
+                        <?= old('jenis_kendaraan', $row->jenis_kendaraan ?? 'semua') === 'roda2' ? 'checked' : '' ?>>
+                    <label class="btn btn-outline-primary" for="jkRoda2"><i class="bi bi-bicycle me-1"></i> Roda 2</label>
+
+                    <input type="radio" class="btn-check" name="jenis_kendaraan" id="jkRoda4" value="roda4"
+                        <?= old('jenis_kendaraan', $row->jenis_kendaraan ?? 'semua') === 'roda4' ? 'checked' : '' ?>>
+                    <label class="btn btn-outline-primary" for="jkRoda4"><i class="bi bi-car-front me-1"></i> Roda 4</label>
+
+                    <input type="radio" class="btn-check" name="jenis_kendaraan" id="jkSemua" value="semua"
+                        <?= old('jenis_kendaraan', $row->jenis_kendaraan ?? 'semua') === 'semua' ? 'checked' : '' ?>>
+                    <label class="btn btn-outline-primary" for="jkSemua"><i class="bi bi-diagram-3 me-1"></i> Semua</label>
+                </div>
+                <div class="form-text">Pilih "Semua" bila spare part cocok untuk roda 2 maupun roda 4.</div>
             </div>
 
             <div class="mb-3">

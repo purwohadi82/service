@@ -66,9 +66,9 @@ atau **http://localhost/service/**
 | Daftar | `/service/public/register` | registrasi akun baru |
 | Beranda | `/service/public/dashboard` | statistik + pengingat + riwayat terakhir |
 | Kendaraan | `/service/public/kendaraan` | CRUD roda 2 / roda 4 (foto, no pol, tahun) |
-| Spare Part | `/service/public/sparepart` | CRUD kode, nama, harga, foto, stok + pencarian |
+| Spare Part | `/service/public/sparepart` | CRUD kode, nama, jenis kendaraan (roda 2 / roda 4 / semua), foto + pencarian |
 | Bengkel | `/service/public/bengkel` | CRUD bengkel (alamat, telepon, jam buka, layanan) |
-| Input Service | `/service/public/service/create` | pilih kendaraan & bengkel, item spare part dinamis, total otomatis, jadwal service berikutnya |
+| Input Service | `/service/public/service/create` | pilih kendaraan & bengkel, item spare part dinamis (qty + harga manual per item), total otomatis, jadwal service berikutnya |
 | Monitoring | `/service/public/service` | daftar riwayat service + filter (kendaraan, status, bulan, pencarian) |
 | Detail Service | `/service/public/service/detail/{id}` | rincian biaya, ubah status, hapus |
 | Notifikasi | `/service/public/notifikasi` | setting pengingat: H-berapa hari, interval, jam, kanal (app/email/WA), tujuan |
@@ -209,7 +209,7 @@ atau biarkan root proyek (AllowOverride All).
 |-------|--------|
 | `users` | pengguna (login/daftar), password di-hash `password_hash()` |
 | `kendaraan` | kendaraan milik user: jenis roda2/roda4, merk, tipe, no pol, tahun, warna, foto |
-| `sparepart` | kode, nama, harga, satuan, stok, foto |
+| `sparepart` | kode, nama, **jenis_kendaraan** (`roda2`/`roda4`/`semua`), foto. Kolom `harga`, `satuan`, `stok` tidak diedit lewat halaman spare part — hanya dipakai sebagai harga awal saat input service |
 | `bengkel` | nama, alamat, telepon, jam buka, layanan, foto |
 | `service` | catatan service: tanggal, odometer, keluhan, teknisi, biaya jasa, total, status, **next_service_date / next_service_odometer** |
 | `service_item` | rincian spare part per service (qty × harga) |
@@ -265,3 +265,74 @@ database/service.sql
 
 Tampilan: **mobile-first** (bottom navigation di layar kecil, sidebar di ≥ 768 px),
 menggunakan Bootstrap 5.3 lokal sehingga tetap jalan tanpa internet.
+
+---
+
+## 9. Deploy ke Hosting (Ardhosting)
+
+URL produksi: **http://service.nowahn.com/** — database **nowahnco_service**.
+
+> Konfigurasi pendukung sudah ada di repo:
+> - `.env` → `app.baseURL` + kredensial database hosting
+> - `app/Config/App.php` → baseURL otomatis menyesuaikan host
+>   (hosting → root domain, `service.test` → vhost Laragon,
+>   `localhost` → `/service/public/`)
+> - `app/Config/Database.php` → akses lokal otomatis memakai DB Laragon
+>   (`service`), akses dari domain hosting memakai `.env` (`nowahnco_service`)
+> - `.htaccess` → rewrite bebas-loop, aman bila doc root = folder proyek
+> - `database/service_hosting.sql` → dump siap import (tanpa `CREATE DATABASE`)
+
+### 9.1 Persiapan di cPanel
+
+1. **Database MySQL®** → buat database `nowahnco_service`
+   (user `nowahnco_service` + password `Indonesia82@`, centang *All Privileges*).
+   Hostname MySQL cPanel biasanya `localhost` (bila panel menampilkan host lain,
+   ubah `database.default.hostname` di `.env`).
+2. **phpMyAdmin** → pilih `nowahnco_service` → *Import* →
+   pilih `database/service_hosting.sql` → *Go*.
+   (7 tabel: `users`, `kendaraan`, `sparepart`, `bengkel`, `service`,
+   `service_item`, `notifikasi` — akun demo ikut terisi.)
+3. **Domain** → arahkan `service.nowahn.com` ke hosting Ardhosting
+   (menu *DNS/Zone Editor*: A record `service` → IP hosting, atau
+   *Parked/Addon Domain*). Propagasi DNS bisa menit–jam.
+
+### 9.2 Upload file
+
+Upload **seluruh isi folder proyek** (termasuk `.env` dan `.htaccess`)
+ke `public_html/service.nowahn.com/` — mis. via File Manager, FTP, atau `git clone`.
+
+- **Doc root di folder proyek** (default): sudah didukung `.htaccess`
+  (diuji bebas *internal redirect loop* pada Apache 2.4 — `/`,
+  `/login.html`, `/dashboard` semua 200).
+- **Doc root di folder `public/`** (lebih aman): cukup arahkan
+  doc root ke `public/` — `public/.htaccess` bawaan CI4 sudah benar.
+  Kedua cara tetap butuh `.env` ikut ter-upload.
+
+### 9.3 Permission & struktur writable
+
+Pastikan folder berikut ada dan writable (755/775, atau 777 bila panel
+memakai suku/owner berbeda):
+
+```
+writable/cache/   writable/logs/   writable/session/
+writable/debugbar/   writable/uploads/
+public/uploads/kendaraan/  public/uploads/sparepart/  public/uploads/bengkel/
+```
+
+### 9.4 Verifikasi setelah deploy
+
+1. Buka **http://service.nowahn.com/** → halaman **Masuk** tampil.
+2. Login `admin` / `admin123` → Beranda tampil "Selamat pagi, Administrator".
+3. Jika 500/blank: buka `writable/logs/log-*.log`, dan pastikan
+   `CI_ENVIRONMENT = development` di `.env` agar pesan error tampil.
+4. Setelah normal → ganti `CI_ENVIRONMENT = production` di `.env`
+   (menyembunyikan detail error & mematikan Debugbar).
+
+### 9.5 Catatan keamanan
+
+- `.env` berisi **kredensial database** — jangan dipublikasikan
+  (repo GitHub harus tetap privat; jangan commit `.env` ke repo publik).
+- Folder `app/`, `system/`, `vendor/`, `writable/`, `tests/`, `database/`
+  sudah diblokir akses langsung oleh `.htaccess` (403).
+- Akun demo: `admin/admin123`, `bengkel/bengkel123` — ganti password
+  setelah live.

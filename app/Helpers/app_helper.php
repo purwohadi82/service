@@ -14,6 +14,34 @@ if (! function_exists('rupiah')) {
     }
 }
 
+if (! function_exists('jenis_kendaraan_label')) {
+    /**
+     * Label jenis kendaraan: roda2 -> Roda 2, roda4 -> Roda 4.
+     */
+    function jenis_kendaraan_label(?string $jenis): string
+    {
+        return match ($jenis) {
+            'roda2' => 'Roda 2',
+            'roda4' => 'Roda 4',
+            default => 'Semua Kendaraan',
+        };
+    }
+}
+
+if (! function_exists('badge_jenis_kendaraan')) {
+    /**
+     * Badge HTML untuk jenis kendaraan (kendaraan & spare part).
+     */
+    function badge_jenis_kendaraan(?string $jenis): string
+    {
+        $kelas = $jenis === 'roda4'
+            ? 'bg-warning text-dark'
+            : ($jenis === 'roda2' ? 'bg-info text-dark' : 'bg-light text-dark border');
+
+        return '<span class="badge ' . $kelas . '">' . jenis_kendaraan_label($jenis) . '</span>';
+    }
+}
+
 if (! function_exists('tanggal_id')) {
     /**
      * Format tanggal Indonesia: 2026-11-16 -> 16 Nov 2026
