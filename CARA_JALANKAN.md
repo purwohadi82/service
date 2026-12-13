@@ -40,10 +40,17 @@ cd D:/laragon/www/service
 # 1. Install dependency (jika vendor belum ada)
 composer install
 
-# 2. Buat database + tabel + data awal
-"D:/laragon/bin/mysql/mysql-5.7.24-winx64/bin/mysql.exe" -u root < database/service.sql
+# 2. Buat database (sekali saja)
+"D:/laragon/bin/mysql/mysql-5.7.24-winx64/bin/mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS service DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_general_ci;"
 
-# 3. Konfigurasi .env (sudah terisi untuk Laragon)
+# 3. Buat tabel (migration) + isi data awal (seeder)
+php spark migrate
+php spark db:seed DatabaseSeeder
+
+# 3b. Alternatif: skema + data langsung dari file SQL (tanpa migrate/seeder)
+#     "D:/laragon/bin/mysql/mysql-5.7.24-winx64/bin/mysql.exe" -u root < database/service.sql
+
+# 4. Konfigurasi .env (sudah terisi untuk Laragon)
 #    database.default.username = root
 #    database.default.password = (kosong)
 #    database.default.database = service
@@ -52,6 +59,15 @@ composer install
 
 Buka: **http://service.test/** (virtual host, lihat bagian 5)
 atau **http://localhost/service/**
+
+> **Migration & Seeder**
+> - Struktur tabel: `app/Database/Migrations/` (2 file — urut berdasarkan nama file)
+> - Data awal: `app/Database/Seeds/DatabaseSeeder.php`
+> - Keduanya **idempoten** — aman dijalankan berulang; tabel/data yang sudah ada
+>   tidak dibuat ulang atau ditimpa. Perintah seed wajib menyertakan nama class:
+>   `php spark db:seed DatabaseSeeder`
+> - `php spark` butuh **PHP ≥ 8.2** — pastikan `php` di terminal menunjuk PHP 8.3
+>   (Laragon: Menu → PHP → PHP-8.3.17).
 
 > Jika memakai `php spark serve` (port 8080), ubah `app.baseURL` di `.env`
 > menjadi `http://localhost:8080/` dan `app.indexPage = 'index.php'`.
@@ -217,6 +233,19 @@ atau biarkan root proyek (AllowOverride All).
 
 Skema lengkap + data awal: [`database/service.sql`](database/service.sql).
 
+Cara kedua — lewat migration + seeder (skemanya identik, sudah diuji):
+
+| File | Fungsi |
+|------|--------|
+| `app/Database/Migrations/2026-12-12-000000_CreateServiceDatabase.php` | membuat 7 tabel di atas |
+| `app/Database/Migrations/2026-12-12-221500_AddJenisKendaraanToSparepart.php` | kolom `jenis_kendaraan` (sudah termasuk di skema atas) |
+| `app/Database/Seeds/DatabaseSeeder.php` | data awal: akun demo, bengkel, sparepart, kendaraan |
+
+```bash
+php spark migrate
+php spark db:seed DatabaseSeeder
+```
+
 ### Logika pengingat (notifikasi)
 
 Jatuh tempo dihitung dari:
@@ -247,6 +276,9 @@ app/
 ├── Config/        Routes, Filters, Database, Autoload
 ├── Controllers/   Auth, Dashboard, Kendaraan, Sparepart, Bengkel,
 │                  Service, Notifikasi, Menu
+├── Database/
+│   ├── Migrations/  struktur tabel (php spark migrate)
+│   └── Seeds/       data awal (php spark db:seed DatabaseSeeder)
 ├── Filters/       AuthFilter (wajib login)
 ├── Helpers/       app_helper (rupiah, tanggal_id, badge, upload foto)
 ├── Models/        User, Kendaraan, Sparepart, Bengkel, Service,
@@ -292,6 +324,14 @@ URL produksi: **http://service.nowahn.com/** — database **nowahnco_service**.
    pilih `database/service_hosting.sql` → *Go*.
    (7 tabel: `users`, `kendaraan`, `sparepart`, `bengkel`, `service`,
    `service_item`, `notifikasi` — akun demo ikut terisi.)
+
+   **Alternatif** (bila ada terminal/SSH di hosting) — pakai migration + seeder,
+   hasilnya sama dengan import SQL di atas:
+
+   ```bash
+   php spark migrate
+   php spark db:seed DatabaseSeeder
+   ```
 3. **Domain** → arahkan `service.nowahn.com` ke hosting Ardhosting
    (menu *DNS/Zone Editor*: A record `service` → IP hosting, atau
    *Parked/Addon Domain*). Propagasi DNS bisa menit–jam.
