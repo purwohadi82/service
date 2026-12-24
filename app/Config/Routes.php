@@ -52,3 +52,10 @@ $routes->get('service/api/kendaraan/(:num)', 'Service::apiKendaraan/$1'); // dat
 $routes->get('notifikasi', 'Notifikasi::index');
 $routes->post('notifikasi/save', 'Notifikasi::save');
 $routes->post('notifikasi/toggle', 'Notifikasi::toggle');
+
+// --- Input tekanan ban + monitoring riwayat ---
+$routes->get('tekanan_ban', 'TekananBan::index');
+$routes->get('tekanan_ban/create', 'TekananBan::create');
+$routes->post('tekanan_ban/save', 'TekananBan::save');
+$routes->get('tekanan_ban/detail/(:num)', 'TekananBan::detail/$1');
+$routes->post('tekanan_ban/delete/(:num)', 'TekananBan::delete/$1');
