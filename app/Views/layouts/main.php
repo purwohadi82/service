@@ -49,6 +49,12 @@ $navItems = [
             <a class="nav-link <?= $part === 'service' && $uri !== 'service/create' ? 'active' : '' ?>" href="<?= site_url('service') ?>">
                 <i class="bi bi-clipboard-check"></i> Monitoring Service
             </a>
+            <a class="nav-link <?= $uri === 'tekanan_ban/create' ? 'active' : '' ?>" href="<?= site_url('tekanan_ban/create') ?>">
+                <i class="bi bi-speedometer2"></i> Input Tekanan Ban
+            </a>
+            <a class="nav-link <?= $part === 'tekanan_ban' && $uri !== 'tekanan_ban/create' ? 'active' : '' ?>" href="<?= site_url('tekanan_ban') ?>">
+                <i class="bi bi-activity"></i> Monitoring Tekanan Ban
+            </a>
             <a class="nav-link <?= $part === 'notifikasi' ? 'active' : '' ?>" href="<?= site_url('notifikasi') ?>">
                 <i class="bi bi-bell"></i> Notifikasi
             </a>
@@ -112,13 +118,15 @@ $navItems = [
         ['kendaraan', 'bi-truck', 'Kendaraan'],
         ['service/create', 'bi-wrench', 'Input'],
         ['service', 'bi-clipboard-check', 'Monitoring'],
+        ['tekanan_ban/create', 'bi-speedometer2', 'Input Ban'],
+        ['tekanan_ban', 'bi-activity', 'Monitoring Ban'],
         ['menu', 'bi-grid', 'Menu'],
     ];
     foreach ($bottom as [$url, $icon, $label]):
-        if ($url === 'service') {
-            $active = $part === 'service' && $uri !== 'service/create';
-        } elseif ($url === 'service/create') {
-            $active = $uri === 'service/create';
+        if ($url === 'service' || $url === 'tekanan_ban') {
+            $active = $part === $url && $uri !== $url . '/create';
+        } elseif ($url === 'service/create' || $url === 'tekanan_ban/create') {
+            $active = $uri === $url;
         } elseif (strpos($url, '/') === false) {
             $active = $part === $url;
         } else {

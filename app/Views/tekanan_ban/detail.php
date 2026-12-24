@@ -1,0 +1,73 @@
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div>
+        <h1 class="page-title">Detail Tekanan Ban</h1>
+        <p class="page-subtitle">Riwayat tekanan ban #<?= (int) $row->id ?></p>
+    </div>
+    <a href="<?= site_url('tekanan_ban') ?>" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Kembali
+    </a>
+</div>
+
+<!-- Ringkasan -->
+<div class="hero mb-3">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h5><?= esc($row->merk . ' ' . ($row->tipe ?? '')) ?></h5>
+            <div class="hero-value"><?= number_format((float) $row->tekanan, 1) ?> kPa</div>
+            <div class="hero-meta">
+                <?= tanggal_id($row->tanggal) ?>
+                <?php if ($row->no_pol): ?> &middot; <?= esc($row->no_pol) ?><?php endif; ?>
+            </div>
+        </div>
+        <div style="position:relative;z-index:1"><span class="badge bg-info text-dark">Tekanan Ban</span></div>
+    </div>
+</div>
+
+<!-- Informasi -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-info-circle me-1"></i> Informasi</div>
+    <div class="card-body">
+        <div class="detail-group">
+            <div class="detail-label">Kendaraan</div>
+            <div class="detail-value"><?= esc($row->merk . ' ' . ($row->tipe ?? '')) ?></div>
+            <div class="small text-muted"><?= $row->jenis === 'roda4' ? 'Roda 4' : 'Roda 2' ?></div>
+        </div>
+
+        <div class="detail-group">
+            <div class="detail-label">Tanggal</div>
+            <div class="detail-value"><?= tanggal_id($row->tanggal) ?></div>
+        </div>
+
+        <div class="detail-group">
+            <div class="detail-label">Tekanan</div>
+            <div class="detail-value" style="font-weight:500"><?= number_format((float) $row->tekanan, 1) ?> kPa</div>
+        </div>
+
+        <?php if ($row->keterangan): ?>
+            <div class="detail-group">
+                <div class="detail-label">Keterangan / Riwayat</div>
+                <div class="detail-value" style="font-weight:500"><?= nl2br(esc($row->keterangan)) ?></div>
+            </div>
+        <?php endif; ?>
+
+        <div class="detail-group">
+            <div class="row">
+                <div class="col-6">
+                    <div class="detail-label">Dicatat</div>
+                    <div class="detail-value"><?= tanggal_id($row->created_at, true) ?></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aksi -->
+<div class="d-flex gap-2">
+    <a href="<?= site_url('tekanan_ban/create') ?>" class="btn btn-accent flex-fill">
+        <i class="bi bi-plus-lg me-1"></i> Input Tekanan Ban Baru
+    </a>
+    <form action="<?= site_url('tekanan_ban/delete/' . $row->id) ?>" method="post"
+          data-confirm="Hapus catatan tekanan ban ini?">
+        <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+    </form>
+</div>

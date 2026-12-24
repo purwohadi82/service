@@ -50,6 +50,8 @@ $titip = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selamat siang' : ($jam < 19 
 <div class="quick-grid">
     <a class="quick-item" href="<?= site_url('service/create') ?>"><i class="bi bi-wrench"></i>Input Service</a>
     <a class="quick-item" href="<?= site_url('service') ?>"><i class="bi bi-clipboard-check"></i>Monitoring</a>
+    <a class="quick-item" href="<?= site_url('tekanan_ban/create') ?>"><i class="bi bi-speedometer2"></i>Input Tekanan Ban</a>
+    <a class="quick-item" href="<?= site_url('tekanan_ban') ?>"><i class="bi bi-activity"></i>Monitoring Tekanan Ban</a>
     <a class="quick-item" href="<?= site_url('kendaraan') ?>"><i class="bi bi-truck"></i>Kendaraan</a>
     <a class="quick-item" href="<?= site_url('sparepart') ?>"><i class="bi bi-gear"></i>Spare Part</a>
     <a class="quick-item" href="<?= site_url('bengkel') ?>"><i class="bi bi-building"></i>Bengkel</a>
