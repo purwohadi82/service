@@ -64,6 +64,20 @@
 <?php else: ?>
     <div class="card mb-3">
         <?php foreach ($rows as $r): ?>
+            <?php
+            // Kolom tekanan per roda yang dipakai catatan ini.
+            $kolomRoda = $r->jenis === 'roda4'
+                ? [
+                    'tekanan_depan_kiri'     => 'Depan Kiri',
+                    'tekanan_depan_kanan'    => 'Depan Kanan',
+                    'tekanan_belakang_kiri'  => 'Belakang Kiri',
+                    'tekanan_belakang_kanan' => 'Belakang Kanan',
+                ]
+                : [
+                    'tekanan_depan'    => 'Depan',
+                    'tekanan_belakang' => 'Belakang',
+                ];
+            ?>
             <a class="list-row" href="<?= site_url('tekanan_ban/detail/' . $r->id) ?>">
                 <span class="thumb">
                     <i class="bi <?= $r->jenis === 'roda4' ? 'bi-car-front' : 'bi-bicycle' ?>"></i>
@@ -75,6 +89,15 @@
                         <?= tanggal_id($r->tanggal) ?>
                         <?php if ($r->no_pol): ?> &middot; <span class="fw-semibold"><?= esc($r->no_pol) ?></span><?php endif; ?>
                     </div>
+                    <div class="row-sub">
+                        <?php foreach ($kolomRoda as $kolom => $label): ?>
+                            <?php if (isset($r->{$kolom}) && $r->{$kolom} !== null): ?>
+                                <span class="badge bg-light text-dark border me-1">
+                                    <?= esc($label) ?> <?= number_format((float) $r->{$kolom}, 1) ?>
+                                </span>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
                     <?php if ($r->keterangan): ?>
                         <div class="row-sub"><i class="bi bi-chat-square-text"></i> <?= esc($r->keterangan) ?></div>
                     <?php endif; ?>
@@ -82,6 +105,7 @@
 
                 <div class="row-end">
                     <div class="fw-bold" style="color:#0b4a6f;font-size:.92rem"><?= number_format((float) $r->tekanan, 1) ?> kPa</div>
+                    <div class="small text-muted">rata-rata</div>
                 </div>
             </a>
         <?php endforeach; ?>

@@ -8,6 +8,22 @@
     </a>
 </div>
 
+<?php
+// Daftar kolom tekanan per jenis kendaraan.
+$isRoda4   = $row->jenis === 'roda4';
+$kolomRoda = $isRoda4
+    ? [
+        'tekanan_depan_kiri'    => 'Ban Depan Kiri',
+        'tekanan_depan_kanan'   => 'Ban Depan Kanan',
+        'tekanan_belakang_kiri' => 'Ban Belakang Kiri',
+        'tekanan_belakang_kanan'=> 'Ban Belakang Kanan',
+      ]
+    : [
+        'tekanan_depan'    => 'Ban Depan',
+        'tekanan_belakang' => 'Ban Belakang',
+      ];
+?>
+
 <!-- Ringkasan -->
 <div class="hero mb-3">
     <div class="d-flex justify-content-between align-items-start">
@@ -17,6 +33,7 @@
             <div class="hero-meta">
                 <?= tanggal_id($row->tanggal) ?>
                 <?php if ($row->no_pol): ?> &middot; <?= esc($row->no_pol) ?><?php endif; ?>
+                &middot; <?= $isRoda4 ? 'Roda 4' : 'Roda 2' ?>
             </div>
         </div>
         <div style="position:relative;z-index:1"><span class="badge bg-info text-dark">Tekanan Ban</span></div>
@@ -30,7 +47,7 @@
         <div class="detail-group">
             <div class="detail-label">Kendaraan</div>
             <div class="detail-value"><?= esc($row->merk . ' ' . ($row->tipe ?? '')) ?></div>
-            <div class="small text-muted"><?= $row->jenis === 'roda4' ? 'Roda 4' : 'Roda 2' ?></div>
+            <div class="small text-muted"><?= $isRoda4 ? 'Roda 4' : 'Roda 2' ?></div>
         </div>
 
         <div class="detail-group">
@@ -39,7 +56,25 @@
         </div>
 
         <div class="detail-group">
-            <div class="detail-label">Tekanan</div>
+            <div class="detail-label">Tekanan per Ban</div>
+            <div class="row g-2 mt-0">
+                <?php foreach ($kolomRoda as $kolom => $label): ?>
+                    <div class="col-6">
+                        <div class="detail-label mb-0"><?= esc($label) ?></div>
+                        <div class="detail-value" style="font-weight:500">
+                            <?php if (isset($row->{$kolom}) && $row->{$kolom} !== null): ?>
+                                <?= number_format((float) $row->{$kolom}, 1) ?> kPa
+                            <?php else: ?>
+                                <span class="text-muted">-</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <div class="detail-group">
+            <div class="detail-label">Rata-rata Tekanan</div>
             <div class="detail-value" style="font-weight:500"><?= number_format((float) $row->tekanan, 1) ?> kPa</div>
         </div>
 

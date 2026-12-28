@@ -9,7 +9,11 @@ class TekananBanModel extends Model
     protected $table            = 'tekanan_ban';
     protected $primaryKey       = 'id';
     protected $allowedFields    = [
-        'user_id', 'kendaraan_id', 'tanggal', 'tekanan', 'keterangan',
+        'user_id', 'kendaraan_id', 'tanggal', 'tekanan',
+        'tekanan_depan', 'tekanan_belakang',
+        'tekanan_depan_kiri', 'tekanan_depan_kanan',
+        'tekanan_belakang_kiri', 'tekanan_belakang_kanan',
+        'keterangan',
         'created_at', 'updated_at',
     ];
     protected $useAutoIncrement = true;
