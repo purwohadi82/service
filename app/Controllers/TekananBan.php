@@ -72,6 +72,11 @@ class TekananBan extends BaseController
 
     /**
      * Simpan data tekanan ban.
+     *
+     * Jumlah input tekanan mengikuti jenis kendaraan:
+     *   - roda 2 : tekanan_depan, tekanan_belakang                     (2 input)
+     *   - roda 4 : tekanan_depan_kiri, tekanan_depan_kanan,
+     *              tekanan_belakang_kiri, tekanan_belakang_kanan       (4 input)
      */
     public function save()
     {
@@ -84,24 +89,43 @@ class TekananBan extends BaseController
             return redirect()->back()->withInput()->with('error', 'Kendaraan tidak ditemukan.');
         }
 
-        if (! $this->validate([
+        // Kolom tekanan yang wajib diisi sesuai jenis kendaraan.
+        $kolomTekanan = $kendaraan->jenis === 'roda4'
+            ? ['tekanan_depan_kiri', 'tekanan_depan_kanan', 'tekanan_belakang_kiri', 'tekanan_belakang_kanan']
+            : ['tekanan_depan', 'tekanan_belakang'];
+
+        $rules = [
             'kendaraan_id' => 'required|integer',
             'tanggal'      => 'required|valid_date',
-            'tekanan'      => 'required|numeric|greater_than[0]',
             'keterangan'   => 'permit_empty|max_length[1000]',
-        ], [
+        ];
+        $messages = [
             'tanggal.valid_date' => 'Format tanggal tidak valid.',
-        ])) {
+        ];
+
+        foreach ($kolomTekanan as $kolom) {
+            $rules[$kolom] = 'required|numeric|greater_than[0]';
+            $messages[$kolom . '.greater_than'] = 'Tekanan ' . $this->labelTekanan($kolom) . ' harus lebih dari 0.';
+        }
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('error', 'Periksa kembali form input tekanan ban.');
         }
 
         $data = [
-            'user_id'       => $userId,
+            'user_id'      => $userId,
             'kendaraan_id' => $kendaraanId,
             'tanggal'      => $this->request->getPost('tanggal'),
-            'tekanan'      => (float) $this->request->getPost('tekanan'),
             'keterangan'   => trim((string) ($this->request->getPost('keterangan') ?? '')) ?: null,
         ];
+
+        // Isi kolom tekanan per roda + rata-ratanya pada kolom `tekanan`.
+        $nilai = [];
+        foreach ($kolomTekanan as $kolom) {
+            $nilai[] = (float) $this->request->getPost($kolom);
+            $data[$kolom] = (float) $this->request->getPost($kolom);
+        }
+        $data['tekanan'] = round(array_sum($nilai) / count($nilai), 1);
 
         $banId = $this->tekananBanModel->insert($data, true);
 
@@ -112,6 +136,21 @@ class TekananBan extends BaseController
         session()->setFlashdata('success', 'Data tekanan ban berhasil disimpan.');
 
         return redirect()->to(site_url('tekanan_ban/detail/' . $banId));
+    }
+
+    /**
+     * Label kolom tekanan untuk pesan validasi.
+     */
+    private function labelTekanan(string $kolom): string
+    {
+        return [
+            'tekanan_depan'         => 'ban depan',
+            'tekanan_belakang'      => 'ban belakang',
+            'tekanan_depan_kiri'    => 'ban depan kiri',
+            'tekanan_depan_kanan'   => 'ban depan kanan',
+            'tekanan_belakang_kiri' => 'ban belakang kiri',
+            'tekanan_belakang_kanan'=> 'ban belakang kanan',
+        ][$kolom] ?? $kolom;
     }
 
     /**
