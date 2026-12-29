@@ -90,26 +90,50 @@ class TekananBan extends BaseController
         }
 
         // Kolom tekanan yang wajib diisi sesuai jenis kendaraan.
-        $kolomTekanan = $kendaraan->jenis === 'roda4'
+        $isRoda4        = $kendaraan->jenis === 'roda4';
+        $kolomTekanan   = $isRoda4
             ? ['tekanan_depan_kiri', 'tekanan_depan_kanan', 'tekanan_belakang_kiri', 'tekanan_belakang_kanan']
             : ['tekanan_depan', 'tekanan_belakang'];
+
+        // Kolom tekanan SEBELUMNYA mengikuti jumlah roda yang sama,
+        // tetapi bersifat OPSIONAL (boleh dikosongkan).
+        $kolomSebelumnya = $isRoda4
+            ? ['tekanan_sebelumnya_depan_kiri', 'tekanan_sebelumnya_depan_kanan',
+               'tekanan_sebelumnya_belakang_kiri', 'tekanan_sebelumnya_belakang_kanan']
+            : ['tekanan_sebelumnya_depan', 'tekanan_sebelumnya_belakang'];
 
         $rules = [
             'kendaraan_id' => 'required|integer',
             'tanggal'      => 'required|valid_date',
             'keterangan'   => 'permit_empty|max_length[1000]',
         ];
+        // Catatan: pesan error CI4 harus berbentuk bertingkat
+        // ['nama_field' => ['nama_rule' => 'pesan']] — bukan 'nama_field.nama_rule'.
         $messages = [
-            'tanggal.valid_date' => 'Format tanggal tidak valid.',
+            'tanggal' => [
+                'valid_date' => 'Format tanggal tidak valid.',
+            ],
         ];
 
         foreach ($kolomTekanan as $kolom) {
             $rules[$kolom] = 'required|numeric|greater_than[0]';
-            $messages[$kolom . '.greater_than'] = 'Tekanan ' . $this->labelTekanan($kolom) . ' harus lebih dari 0.';
+            $messages[$kolom] = [
+                'required'      => 'Tekanan ' . $this->labelTekanan($kolom) . ' wajib diisi.',
+                'numeric'       => 'Tekanan ' . $this->labelTekanan($kolom) . ' harus berupa angka.',
+                'greater_than'  => 'Tekanan ' . $this->labelTekanan($kolom) . ' harus lebih dari 0.',
+            ];
+        }
+
+        foreach ($kolomSebelumnya as $kolom) {
+            $rules[$kolom] = 'permit_empty|numeric|greater_than_equal_to[0]';
+            $messages[$kolom] = [
+                'numeric'                => 'Tekanan sebelumnya ' . $this->labelTekanan($kolom) . ' harus berupa angka.',
+                'greater_than_equal_to'  => 'Tekanan sebelumnya ' . $this->labelTekanan($kolom) . ' tidak boleh minus.',
+            ];
         }
 
         if (! $this->validate($rules, $messages)) {
-            return redirect()->back()->withInput()->with('error', 'Periksa kembali form input tekanan ban.');
+            return redirect()->back()->withInput()->with('error', $this->pesanValidasi('Periksa kembali form input tekanan ban.'));
         }
 
         $data = [
@@ -127,6 +151,25 @@ class TekananBan extends BaseController
         }
         $data['tekanan'] = round(array_sum($nilai) / count($nilai), 1);
 
+        // Tekanan sebelumnya per roda: diinput manual dan OPSIONAL.
+        // Input yang disembunyikan (jenis kendaraan lain) tidak ikut
+        // terkirim sehingga kolomnya tetap NULL.
+        $nilaiSebelum = [];
+        foreach ($kolomSebelumnya as $kolom) {
+            $isi = trim((string) ($this->request->getPost($kolom) ?? ''));
+
+            $data[$kolom] = $isi === '' ? null : (float) $isi;
+
+            if ($isi !== '') {
+                $nilaiSebelum[] = (float) $isi;
+            }
+        }
+
+        // Kolom ringkas `tekanan_sebelumnya` = rata-rata yang terisi.
+        $data['tekanan_sebelumnya'] = $nilaiSebelum === []
+            ? null
+            : round(array_sum($nilaiSebelum) / count($nilaiSebelum), 1);
+
         $banId = $this->tekananBanModel->insert($data, true);
 
         if ($banId === false || $banId === null || (int) $banId <= 0) {
@@ -143,14 +186,46 @@ class TekananBan extends BaseController
      */
     private function labelTekanan(string $kolom): string
     {
-        return [
+        $label = [
             'tekanan_depan'         => 'ban depan',
             'tekanan_belakang'      => 'ban belakang',
             'tekanan_depan_kiri'    => 'ban depan kiri',
             'tekanan_depan_kanan'   => 'ban depan kanan',
             'tekanan_belakang_kiri' => 'ban belakang kiri',
             'tekanan_belakang_kanan'=> 'ban belakang kanan',
-        ][$kolom] ?? $kolom;
+        ][$kolom] ?? null;
+
+        if ($label !== null) {
+            return $label;
+        }
+
+        // Kolom tekanan sebelumnya: buang prefiksnya lalu pakai label roda.
+        $roda = str_starts_with($kolom, 'tekanan_sebelumnya_')
+            ? substr($kolom, strlen('tekanan_sebelumnya_'))
+            : $kolom;
+
+        return [
+            'depan'         => 'ban depan',
+            'belakang'      => 'ban belakang',
+            'depan_kiri'    => 'ban depan kiri',
+            'depan_kanan'   => 'ban depan kanan',
+            'belakang_kiri' => 'ban belakang kiri',
+            'belakang_kanan'=> 'ban belakang kanan',
+        ][$roda] ?? $roda;
+    }
+
+    /**
+     * Susun pesan validasi menjadi satu kalimat.
+     */
+    private function pesanValidasi(string $prefix): string
+    {
+        $errors = $this->validator->getErrors();
+
+        if ($errors === []) {
+            return trim($prefix);
+        }
+
+        return trim($prefix . ' ' . implode(' ', array_unique($errors)));
     }
 
     /**

@@ -21,10 +21,8 @@ class Dashboard extends BaseController
 
         $kendaraan = $kendaraanModel->milikUser($userId);
 
-        $serviceBulanIni = $serviceModel->where('user_id', $userId)
-            ->where('tanggal >=', date('Y-m-01'))
-            ->where('tanggal <=', date('Y-m-t'))
-            ->countAllResults();
+        // Hanya catatan service yang belum dihapus (soft delete).
+        $serviceBulanIni = $serviceModel->jumlahAktifPeriode($userId, date('Y-m-01'), date('Y-m-t'));
 
         // Pengingat service berikutnya (aktif & mendekat / terlambat)
         $pengingat = array_values(array_filter($notifModel->daftarPengingat($userId), static function ($p) {
@@ -41,7 +39,7 @@ class Dashboard extends BaseController
             'title'         => 'Beranda',
             'kendaraan'     => $kendaraan,
             'jumlahKendaraan' => count($kendaraan),
-            'jumlahService' => $serviceModel->where('user_id', $userId)->countAllResults(),
+            'jumlahService' => $serviceModel->jumlahAktif($userId),
             'serviceBulanIni' => $serviceBulanIni,
             'totalBiaya'    => $serviceModel->totalBiaya($userId),
             'terakhir'      => $serviceModel->monitoring($userId, []),

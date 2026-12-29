@@ -13,6 +13,10 @@ class TekananBanModel extends Model
         'tekanan_depan', 'tekanan_belakang',
         'tekanan_depan_kiri', 'tekanan_depan_kanan',
         'tekanan_belakang_kiri', 'tekanan_belakang_kanan',
+        'tekanan_sebelumnya',
+        'tekanan_sebelumnya_depan', 'tekanan_sebelumnya_belakang',
+        'tekanan_sebelumnya_depan_kiri', 'tekanan_sebelumnya_depan_kanan',
+        'tekanan_sebelumnya_belakang_kiri', 'tekanan_sebelumnya_belakang_kanan',
         'keterangan',
         'created_at', 'updated_at',
     ];

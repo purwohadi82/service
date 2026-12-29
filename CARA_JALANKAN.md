@@ -88,6 +88,9 @@ atau **http://localhost/service/**
 | Monitoring | `/service/public/service` | daftar riwayat service + filter (kendaraan, status, bulan, pencarian) |
 | Detail Service | `/service/public/service/detail/{id}` | rincian biaya, ubah status, hapus |
 | Notifikasi | `/service/public/notifikasi` | setting pengingat: H-berapa hari, interval, jam, kanal (app/email/WA), tujuan |
+| Input Tekanan Ban | `/service/public/tekanan_ban/create` | input tekanan ban per roda — roda 2 → 2 input (depan & belakang), roda 4 → 4 input (depan kiri/kanan, belakang kiri/kanan), otomatis menyesuaikan jenis kendaraan |
+| Monitoring Tekanan Ban | `/service/public/tekanan_ban` | riwayat tekanan ban + filter (kendaraan, bulan, pencarian) + rata-rata |
+| Detail Tekanan Ban | `/service/public/tekanan_ban/detail/{id}` | rincian tekanan tiap ban, rata-rata, hapus |
 | Menu | `/service/public/menu` | navigasi mobile + logout |
 
 Semua halaman (kecuali login & daftar) dilindungi filter `App\Filters\AuthFilter`.
@@ -230,6 +233,7 @@ atau biarkan root proyek (AllowOverride All).
 | `service` | catatan service: tanggal, odometer, keluhan, teknisi, biaya jasa, total, status, **next_service_date / next_service_odometer** |
 | `service_item` | rincian spare part per service (qty × harga) |
 | `notifikasi` | setting pengingat per kendaraan: aktif, `sebelum_hari`, `interval_hari`, `jam_pengingat`, `kanal`, `tujuan` |
+| `tekanan_ban` | riwayat tekanan ban per roda: `tekanan_depan`, `tekanan_belakang` (roda 2), `tekanan_depan_kiri/kanan`, `tekanan_belakang_kiri/kanan` (roda 4). Kolom `tekanan` = rata-rata seluruh ban pada catatan tersebut |
 
 Skema lengkap + data awal: [`database/service.sql`](database/service.sql).
 
@@ -239,6 +243,8 @@ Cara kedua — lewat migration + seeder (skemanya identik, sudah diuji):
 |------|--------|
 | `app/Database/Migrations/2026-12-12-000000_CreateServiceDatabase.php` | membuat 7 tabel di atas |
 | `app/Database/Migrations/2026-12-12-221500_AddJenisKendaraanToSparepart.php` | kolom `jenis_kendaraan` (sudah termasuk di skema atas) |
+| `app/Database/Migrations/2026-12-20-000000_CreateTekananBanTable.php` | tabel `tekanan_ban` |
+| `app/Database/Migrations/2026-12-26-000000_AddTekananPerRodaColumns.php` | kolom tekanan per roda (depan/belakang, depan kiri/kanan, belakang kiri/kanan) |
 | `app/Database/Seeds/DatabaseSeeder.php` | data awal: akun demo, bengkel, sparepart, kendaraan |
 
 ```bash

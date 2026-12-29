@@ -8,7 +8,10 @@ class SparepartModel extends Model
 {
     protected $table            = 'sparepart';
     protected $primaryKey       = 'id';
-    protected $allowedFields    = ['kode', 'nama', 'jenis_kendaraan', 'foto', 'created_at', 'updated_at'];
+    protected $allowedFields    = [
+        'kode', 'nama', 'jenis_kendaraan', 'harga', 'satuan', 'stok', 'foto',
+        'created_at', 'updated_at',
+    ];
     protected $useAutoIncrement = true;
     protected $useTimestamps    = true;
     protected $returnType       = 'object';
@@ -29,4 +32,19 @@ class SparepartModel extends Model
             'in_list' => 'Jenis kendaraan tidak valid.',
         ],
     ];
+
+    /**
+     * Pesan error validasi terakhir (dipakai saat insert/update gagal
+     * divalidasi, mis. penambahan spare part langsung dari form service).
+     *
+     * @return array<string, string>
+     */
+    public function pesanValidasi(): array
+    {
+        if ($this->validation === null) {
+            return [];
+        }
+
+        return $this->validation->getErrors();
+    }
 }

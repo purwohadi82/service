@@ -73,6 +73,8 @@ class Kendaraan extends BaseController
             return redirect()->to(site_url('kendaraan'))->with('error', 'Data kendaraan tidak ditemukan.');
         }
 
+        // Catatan: pemeriksaan file foto (jenis, ukuran) dilakukan di
+        // simpan_foto() agar pesan error-nya spesifik, bukan generik.
         if (! $this->validate([
             'jenis' => 'required|in_list[roda2,roda4]',
             'merk'  => 'required|max_length[50]',
@@ -80,12 +82,15 @@ class Kendaraan extends BaseController
             'no_pol'=> 'permit_empty|max_length[20]',
             'tahun' => 'permit_empty|integer|greater_than[1970]|less_than_equal_to[2100]',
             'warna' => 'permit_empty|max_length[30]',
-            'foto'  => 'mime_in[foto,image/jpeg,image/png,image/webp,image/gif]|max_size[foto,2048]',
         ], [
             'tahun.greater_than' => 'Tahun tidak valid.',
-            'foto.max_size'           => 'Ukuran foto maksimal 2 MB.',
         ])) {
-            return redirect()->back()->withInput()->with('error', 'Periksa kembali data kendaraan.');
+            $pesan = implode(' ', array_unique($this->validator->getErrors()));
+
+            return redirect()->back()->withInput()->with(
+                'error',
+                trim('Periksa kembali data kendaraan. ' . $pesan)
+            );
         }
 
         $fotoBaru = simpan_foto($this->request->getFile('foto'), 'kendaraan', $id);

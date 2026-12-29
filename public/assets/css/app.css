@@ -265,6 +265,25 @@ a { text-decoration: none; }
 .list-row .row-sub { font-size: .78rem; color: #7b8794; }
 .list-row .row-end { text-align: right; flex-shrink: 0; }
 
+/* Baris daftar dengan link detail + tombol aksi (Ubah / Hapus) */
+.list-row .row-link {
+    display: flex; align-items: center; gap: .8rem;
+    flex: 1; min-width: 0;
+    text-decoration: none; color: inherit;
+    border-radius: 10px;
+}
+.list-row .row-link:hover { background: #f7fafc; }
+.list-row .row-link:hover .row-title { color: var(--brand); }
+.list-row .row-actions {
+    display: flex; flex-direction: column; gap: .3rem;
+    flex-shrink: 0; padding-left: .5rem;
+    border-left: 1px dashed #e5edf3;
+}
+.list-row .row-actions form { margin: 0; }
+@media (min-width: 576px) {
+    .list-row .row-actions { flex-direction: row; align-items: center; }
+}
+
 .thumb {
     width: 46px; height: 46px; border-radius: 12px;
     object-fit: cover; background: var(--brand-light);

@@ -59,7 +59,13 @@
             <div class="mb-3">
                 <label class="form-label" for="foto">Foto Kendaraan <span class="text-muted fw-normal">(opsional, maks 2 MB)</span></label>
                 <input type="file" class="form-control" id="foto" name="foto" accept="image/*">
-                <div class="form-text">Format: JPG, PNG, WEBP, GIF.</div>
+                <div class="form-text">Format: JPG, JPEG, PNG, WEBP, GIF, atau BMP. Ukuran maksimal 2 MB.</div>
+
+                <div id="previewFoto" class="mt-2 d-none">
+                    <img id="previewFotoImg" alt="Pratinjau foto"
+                         style="width:70px;height:70px;object-fit:cover;border-radius:12px;border:1px solid #e5edf3">
+                    <span class="small text-muted ms-2">Pratinjau foto yang akan diunggah.</span>
+                </div>
 
                 <?php if (! empty($row->foto)): ?>
                     <div class="mt-2 d-flex align-items-center gap-2">
@@ -76,3 +82,39 @@
         </form>
     </div>
 </div>
+
+<script>
+(function () {
+    var input   = document.getElementById('foto');
+    var box     = document.getElementById('previewFoto');
+    var img     = document.getElementById('previewFotoImg');
+    var maks    = 2 * 1024 * 1024; // 2 MB
+
+    if (!input || !box || !img) {
+        return;
+    }
+
+    input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+
+        if (!file) {
+            box.classList.add('d-none');
+            return;
+        }
+
+        if (file.size > maks) {
+            input.value = '';
+            box.classList.add('d-none');
+            alert('Ukuran foto terlalu besar (' + (file.size / 1048576).toFixed(1) + ' MB). Maksimal 2 MB.');
+            return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            img.src = e.target.result;
+            box.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    });
+})();
+</script>

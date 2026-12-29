@@ -11,7 +11,9 @@ class ServiceModel extends Model
     protected $allowedFields    = [
         'user_id', 'kendaraan_id', 'bengkel_id', 'tanggal', 'odometer', 'keluhan',
         'teknisi', 'total_biaya', 'biaya_jasa', 'status', 'catatan',
-        'next_service_date', 'next_service_odometer', 'created_at', 'updated_at',
+        'next_service_date', 'next_service_odometer',
+        'deleted_at', 'deleted_by',
+        'created_at', 'updated_at',
     ];
     protected $useAutoIncrement = true;
     protected $useTimestamps    = true;
@@ -24,7 +26,60 @@ class ServiceModel extends Model
     ];
 
     /**
+     * Soft delete satu catatan service.
+     *
+     * Data tidak benar-benar dibuang: `deleted_at` diisi waktu hapus
+     * dan `deleted_by` diisi ID user yang menghapus, sehingga daftar
+     * (yang menyaring keduanya bernilai NULL) tidak lagi menampilkannya.
+     */
+    public function softDelete(int $id, int $userId): bool
+    {
+        return (bool) $this->update($id, [
+            'deleted_at' => date('Y-m-d H:i:s'),
+            'deleted_by' => $userId,
+        ]);
+    }
+
+    /**
+     * Batasi builder hanya pada catatan service yang belum dihapus
+     * (deleted_at dan deleted_by sama-sama NULL).
+     *
+     * @return \CodeIgniter\Database\BaseBuilder
+     */
+    public function hanyaAktif()
+    {
+        return $this->builder()
+            ->where('service.deleted_at IS NULL')
+            ->where('service.deleted_by IS NULL');
+    }
+
+    /**
+     * Jumlah catatan service aktif milik user.
+     */
+    public function jumlahAktif(int $userId): int
+    {
+        return (int) $this->hanyaAktif()
+            ->where('service.user_id', $userId)
+            ->countAllResults();
+    }
+
+    /**
+     * Jumlah catatan service aktif milik user pada rentang tanggal.
+     */
+    public function jumlahAktifPeriode(int $userId, string $dari, string $sampai): int
+    {
+        return (int) $this->hanyaAktif()
+            ->where('service.user_id', $userId)
+            ->where('service.tanggal >=', $dari)
+            ->where('service.tanggal <=', $sampai)
+            ->countAllResults();
+    }
+
+    /**
      * Monitoring list milik user dengan filter opsional.
+     *
+     * Hanya mengembalikan catatan yang belum dihapus
+     * (deleted_at & deleted_by NULL).
      *
      * @param array{q?:string,kendaraan?:int,status?:string,bulan?:string} $filter
      *
@@ -32,7 +87,7 @@ class ServiceModel extends Model
      */
     public function monitoring(int $userId, array $filter = []): array
     {
-        $builder = $this->builder();
+        $builder = $this->hanyaAktif();
         $builder->select('service.*, k.merk, k.tipe, k.no_pol, k.jenis, b.nama AS nama_bengkel')
             ->join('kendaraan k', 'k.id = service.kendaraan_id')
             ->join('bengkel b', 'b.id = service.bengkel_id', 'left')
@@ -68,11 +123,15 @@ class ServiceModel extends Model
     }
 
     /**
-     * Total biaya service milik user.
+     * Total biaya service milik user (hanya catatan yang belum dihapus).
      */
     public function totalBiaya(int $userId): float
     {
-        $row = $this->selectSum('total_biaya')->where('user_id', $userId)->get()->getRow();
+        $row = $this->hanyaAktif()
+            ->selectSum('service.total_biaya', 'total_biaya')
+            ->where('service.user_id', $userId)
+            ->get()
+            ->getRow();
 
         return $row !== null && $row->total_biaya !== null ? (float) $row->total_biaya : 0.0;
     }

@@ -97,6 +97,11 @@
                                 </span>
                             <?php endif; ?>
                         <?php endforeach; ?>
+                        <?php if (isset($r->tekanan_sebelumnya) && $r->tekanan_sebelumnya !== null): ?>
+                            <span class="badge bg-secondary me-1">
+                                Rata² sebelumnya <?= number_format((float) $r->tekanan_sebelumnya, 1) ?>
+                            </span>
+                        <?php endif; ?>
                     </div>
                     <?php if ($r->keterangan): ?>
                         <div class="row-sub"><i class="bi bi-chat-square-text"></i> <?= esc($r->keterangan) ?></div>

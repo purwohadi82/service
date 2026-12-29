@@ -40,11 +40,12 @@ $routes->post('bengkel/save', 'Bengkel::save');
 $routes->post('bengkel/delete/(:num)', 'Bengkel::delete/$1');
 
 // --- Input service + monitoring ---
-$routes->get('service', 'Service::index');              // monitoring list
-$routes->get('service/create', 'Service::create');      // form input service
-$routes->post('service/save', 'Service::save');
+$routes->get('service', 'Service::index');              // daftar input service (aktif saja)
+$routes->get('service/create', 'Service::create');      // form tambah service
+$routes->get('service/edit/(:num)', 'Service::edit/$1'); // form ubah service
+$routes->post('service/save', 'Service::save');         // tambah / ubah
 $routes->get('service/detail/(:num)', 'Service::detail/$1');
-$routes->post('service/delete/(:num)', 'Service::delete/$1');
+$routes->post('service/delete/(:num)', 'Service::delete/$1');   // soft delete
 $routes->post('service/status/(:num)', 'Service::status/$1');
 $routes->get('service/api/kendaraan/(:num)', 'Service::apiKendaraan/$1'); // data kendaraan (json)
 

@@ -71,15 +71,20 @@ class Bengkel extends BaseController
             return redirect()->to(site_url('bengkel'))->with('error', 'Bengkel tidak ditemukan.');
         }
 
+        // File foto diperiksa di simpan_foto() agar pesan error spesifik.
         if (! $this->validate([
             'nama'    => 'required|max_length[120]',
             'alamat'  => 'permit_empty|max_length[255]',
             'telepon' => 'permit_empty|max_length[30]',
             'jam_buka'=> 'permit_empty|max_length[60]',
             'layanan' => 'permit_empty|max_length[255]',
-            'foto'    => 'mime_in[foto,image/jpeg,image/png,image/webp,image/gif]|max_size[foto,2048]',
-        ], ['foto.max_size' => 'Ukuran foto maksimal 2 MB.'])) {
-            return redirect()->back()->withInput()->with('error', 'Periksa kembali data bengkel.');
+        ])) {
+            $pesan = implode(' ', array_unique($this->validator->getErrors()));
+
+            return redirect()->back()->withInput()->with(
+                'error',
+                trim('Periksa kembali data bengkel. ' . $pesan)
+            );
         }
 
         $fotoBaru = simpan_foto($this->request->getFile('foto'), 'bengkel', $id);
