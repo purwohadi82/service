@@ -73,9 +73,65 @@ $kolomRoda = $isRoda4
             </div>
         </div>
 
+        <?php
+        $sebelumRata = isset($row->tekanan_sebelumnya) && $row->tekanan_sebelumnya !== null
+            ? (float) $row->tekanan_sebelumnya
+            : null;
+        ?>
         <div class="detail-group">
             <div class="detail-label">Rata-rata Tekanan</div>
             <div class="detail-value" style="font-weight:500"><?= number_format((float) $row->tekanan, 1) ?> kPa</div>
+        </div>
+
+        <!-- Tekanan sebelumnya PER BAN + selisihnya -->
+        <div class="detail-group">
+            <div class="detail-label">Tekanan Sebelumnya per Ban <span class="fw-normal text-muted">(input manual, opsional)</span></div>
+            <div class="row g-2 mt-0">
+                <?php foreach ($kolomRoda as $kolom => $label): ?>
+                    <?php
+                    $kolomSebelum = 'tekanan_sebelumnya_' . substr($kolom, strlen('tekanan_'));
+                    $sekarang     = isset($row->{$kolom}) && $row->{$kolom} !== null ? (float) $row->{$kolom} : null;
+                    $sebelum      = isset($row->{$kolomSebelum}) && $row->{$kolomSebelum} !== null
+                        ? (float) $row->{$kolomSebelum}
+                        : null;
+                    ?>
+                    <div class="col-6">
+                        <div class="detail-label mb-0"><?= esc($label) ?></div>
+                        <div class="detail-value" style="font-weight:500">
+                            <?php if ($sebelum !== null): ?>
+                                <?= number_format($sebelum, 1) ?> kPa
+
+                                <?php if ($sekarang !== null): ?>
+                                    <?php $selisih = $sekarang - $sebelum; ?>
+                                    <span class="badge <?= abs($selisih) < 0.05 ? 'bg-secondary' : ($selisih > 0 ? 'bg-warning text-dark' : 'bg-success') ?>">
+                                        <?= $selisih > 0 ? '+' : '' ?><?= number_format($selisih, 1) ?> kPa
+                                        <?= abs($selisih) < 0.05 ? '(tetap)' : ($selisih > 0 ? '(naik)' : '(turun)') ?>
+                                    </span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span class="text-muted">Tidak diisi</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <div class="detail-group">
+            <div class="detail-label">Rata-rata Tekanan Sebelumnya</div>
+            <div class="detail-value" style="font-weight:500">
+                <?php if ($sebelumRata !== null): ?>
+                    <?= number_format($sebelumRata, 1) ?> kPa
+
+                    <?php $selisihRata = (float) $row->tekanan - $sebelumRata; ?>
+                    <span class="badge <?= abs($selisihRata) < 0.05 ? 'bg-secondary' : ($selisihRata > 0 ? 'bg-warning text-dark' : 'bg-success') ?>">
+                        <?= $selisihRata > 0 ? '+' : '' ?><?= number_format($selisihRata, 1) ?> kPa
+                        <?= abs($selisihRata) < 0.05 ? '(tetap)' : ($selisihRata > 0 ? '(naik)' : '(turun)') ?>
+                    </span>
+                <?php else: ?>
+                    <span class="text-muted">Tidak diisi</span>
+                <?php endif; ?>
+            </div>
         </div>
 
         <?php if ($row->keterangan): ?>

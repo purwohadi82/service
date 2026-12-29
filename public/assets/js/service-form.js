@@ -1,5 +1,6 @@
 /* =========================================================
    Form Input Service: item dinamis + kalkulasi total
+   + spare part baru yang diinput manual langsung dari form
    ========================================================= */
 (function () {
     'use strict';
@@ -13,6 +14,9 @@
     if (!daftar || !tpl || !form) {
         return;
     }
+
+    // Nilai `sp_id[]` yang menandakan "spare part baru" (diinput manual)
+    var ID_BARU = '0';
 
     var rupiah = function (n) {
         return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -52,8 +56,22 @@
         return found ? hargaMaster(found.harga) : 0;
     };
 
+    var isBaru = function (sel) {
+        return !!sel && sel.value === ID_BARU;
+    };
+
+    // Tampilkan / sembunyikan panel isi manual spare part baru
+    function togglePanel(node) {
+        var sel   = node.querySelector('[data-sp]');
+        var panel = node.querySelector('[data-panel-baru]');
+        if (!panel) {
+            return;
+        }
+        panel.classList.toggle('d-none', !isBaru(sel));
+    }
+
     // ---- Bangun baris item baru ----
-    function buatBaris(sparepartId, qty, harga) {
+    function buatBaris(sparepartId, qty, harga, namaBaru) {
         var node = tpl.content.firstElementChild.cloneNode(true);
         var sel  = node.querySelector('[data-sp]');
         var inp  = node.querySelector('[data-harga-input]');
@@ -71,18 +89,26 @@
         sel.value = sparepartId || '';
         node.querySelector('[data-qty]').value = qty || 1;
 
+        // Baris hasil hapus data master -> tampilkan panel manual dgn nama lama
+        if (sel.value === '' && namaBaru) {
+            sel.value = ID_BARU;
+            node.querySelector('[data-nama]').value = namaBaru;
+        }
+
         // Harga: pakai harga tersimpan (edit) -> harga default master -> kosong
         if (harga !== undefined && harga !== null && harga !== '') {
             inp.value = Number(harga).toLocaleString('id-ID');
-        } else if (sel.value) {
+        } else if (sel.value && sel.value !== ID_BARU) {
             inp.value = hargaDefault(sel.value).toLocaleString('id-ID');
         }
 
         sel.addEventListener('change', function () {
             // Isi otomatis harga default bila kolom harga masih kosong
-            if (inp.value.replace(/\D/g, '') === '' && sel.value) {
+            // (hanya untuk spare part yang sudah terdaftar).
+            if (!isBaru(sel) && inp.value.replace(/\D/g, '') === '' && sel.value) {
                 inp.value = hargaDefault(sel.value).toLocaleString('id-ID');
             }
+            togglePanel(node);
             updateBaris(node);
             hitungTotal();
         });
@@ -94,18 +120,20 @@
         });
 
         daftar.appendChild(node);
+        togglePanel(node);
         updateBaris(node);
 
         return node;
     }
 
     function updateBaris(node) {
+        var sel  = node.querySelector('[data-sp]');
         var opt  = node.querySelector('[data-sp] option:checked');
         var qty  = angka(node.querySelector('[data-qty]').value);
         var hrg  = rupiahAngka(node.querySelector('[data-harga-input]').value);
 
-        // Bila harga belum diisi, pakai harga default master
-        if (hrg === 0 && opt) {
+        // Bila harga belum diisi dan bukan spare part baru, pakai harga default master
+        if (hrg === 0 && opt && !isBaru(sel)) {
             hrg = hargaMaster(opt.getAttribute('data-harga'));
         }
 
@@ -117,11 +145,12 @@
         var total = 0;
 
         daftar.querySelectorAll('[data-row]').forEach(function (row) {
+            var sel = row.querySelector('[data-sp]');
             var opt = row.querySelector('[data-sp] option:checked');
             var qty = angka(row.querySelector('[data-qty]').value);
             var hrg = rupiahAngka(row.querySelector('[data-harga-input]').value);
 
-            if (hrg === 0 && opt) {
+            if (hrg === 0 && opt && !isBaru(sel)) {
                 hrg = hargaMaster(opt.getAttribute('data-harga'));
             }
 
@@ -205,7 +234,7 @@
 
     // ---- Simpan item yang sudah ada (saat edit / old()) ----
     (itemLama.length ? itemLama : [{ sparepart_id: '', qty: 1 }]).forEach(function (it) {
-        buatBaris(it.sparepart_id, it.qty, it.harga);
+        buatBaris(it.sparepart_id, it.qty, it.harga, it.nama);
     });
 
     // ---- Info awal / hitung ulang total ----
@@ -218,12 +247,20 @@
     form.addEventListener('submit', function (e) {
         // Validasi sederhana: tiap baris wajib memilih spare part & qty > 0
         var valid = true;
+        var pesan = 'Setiap item harus memilih spare part dan qty minimal 1.';
+
         daftar.querySelectorAll('[data-row]').forEach(function (row) {
-            var sel = row.querySelector('[data-sp]');
-            var qty = angka(row.querySelector('[data-qty]').value);
+            var sel  = row.querySelector('[data-sp]');
+            var qty  = angka(row.querySelector('[data-qty]').value);
+            var nama = (row.querySelector('[data-nama]').value || '').trim();
+
             if (sel.value === '' || qty < 1) {
                 valid = false;
                 row.style.borderColor = '#dc3545';
+            } else if (sel.value === ID_BARU && nama === '') {
+                valid = false;
+                row.style.borderColor = '#dc3545';
+                pesan = 'Lengkapi nama spare part baru pada item yang ditandai merah.';
             } else {
                 row.style.borderColor = '';
             }
@@ -231,7 +268,7 @@
 
         if (!valid) {
             e.preventDefault();
-            alert('Setiap item harus memilih spare part dan qty minimal 1.');
+            alert(pesan);
         }
     });
 

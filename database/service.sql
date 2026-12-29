@@ -112,10 +112,13 @@ CREATE TABLE `service` (
   `next_service_odometer` INT DEFAULT NULL,
   `created_at`          DATETIME DEFAULT NULL,
   `updated_at`          DATETIME DEFAULT NULL,
+  `deleted_at`          DATETIME DEFAULT NULL,
+  `deleted_by`          INT UNSIGNED DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_service_user` (`user_id`),
   KEY `idx_service_kendaraan` (`kendaraan_id`),
   KEY `idx_service_bengkel` (`bengkel_id`),
+  KEY `idx_service_deleted` (`deleted_at`, `deleted_by`),
   CONSTRAINT `fk_service_user` FOREIGN KEY (`user_id`)
     REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_service_kendaraan` FOREIGN KEY (`kendaraan_id`)
@@ -182,6 +185,13 @@ CREATE TABLE `tekanan_ban` (
   `tekanan_depan_kanan`   DECIMAL(5,1) DEFAULT NULL,
   `tekanan_belakang_kiri` DECIMAL(5,1) DEFAULT NULL,
   `tekanan_belakang_kanan` DECIMAL(5,1) DEFAULT NULL,
+  `tekanan_sebelumnya` DECIMAL(5,1) DEFAULT NULL, -- rata-rata tekanan sebelumnya yang terisi
+  `tekanan_sebelumnya_depan`         DECIMAL(5,1) DEFAULT NULL,
+  `tekanan_sebelumnya_belakang`      DECIMAL(5,1) DEFAULT NULL,
+  `tekanan_sebelumnya_depan_kiri`    DECIMAL(5,1) DEFAULT NULL,
+  `tekanan_sebelumnya_depan_kanan`   DECIMAL(5,1) DEFAULT NULL,
+  `tekanan_sebelumnya_belakang_kiri` DECIMAL(5,1) DEFAULT NULL,
+  `tekanan_sebelumnya_belakang_kanan` DECIMAL(5,1) DEFAULT NULL,
   `keterangan`   TEXT,
   `created_at`   DATETIME DEFAULT NULL,
   `updated_at`   DATETIME DEFAULT NULL,

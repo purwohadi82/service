@@ -135,33 +135,117 @@ if (! function_exists('simpan_foto')) {
     /**
      * Simpan upload foto ke public/uploads/{folder}.
      *
+     * Semua pemeriksaan (jenis file, ukuran, folder tujuan) dilakukan di
+     * sini agar pesan error spesifik — bukan pesan generik — sehingga
+     * pengguna langsung tahu apa yang salah.
+     *
      * @param \CodeIgniter\HTTP\Files\UploadedFile|null $file
      *
      * @return array{nama: ?string, error: ?string}
+     *         nama  : nama file tersimpan (null bila tidak ada foto baru)
+     *         error : pesan error (null bila tidak ada masalah)
      */
     function simpan_foto($file, string $folder, int $id = 0): array
     {
-        if (! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || ! $file->isValid() || $file->hasMoved()) {
+        // Tidak ada file yang dikirim sama sekali (input dibiarkan kosong).
+        if ($file === null) {
             return ['nama' => null, 'error' => null];
         }
 
-        $mime  = (string) $file->getMimeType();
-        $boleh = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-
-        if (! array_key_exists($mime, $boleh)) {
-            return ['nama' => null, 'error' => 'Foto harus berformat JPG, PNG, WEBP, atau GIF.'];
+        if (! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile) {
+            return ['nama' => null, 'error' => 'File foto tidak valid. Silakan pilih ulang gambar.'];
         }
 
+        // Field foto dikirim tapi tanpa file (browser mengirim nama kosong).
+        $err = (int) $file->getError();
+        if ($err === UPLOAD_ERR_NO_FILE) {
+            return ['nama' => null, 'error' => null];
+        }
+
+        if ($err !== UPLOAD_ERR_OK) {
+            return ['nama' => null, 'error' => pesan_upload_error($err)];
+        }
+
+        if ($file->hasMoved()) {
+            return ['nama' => null, 'error' => 'File foto sudah diproses sebelumnya. Muat ulang halaman lalu coba lagi.'];
+        }
+
+        // Ukuran maksimal 2 MB
+        $maks = 2 * 1024 * 1024;
+        $size = (int) $file->getSize();
+        if ($size <= 0) {
+            return ['nama' => null, 'error' => 'File foto kosong (0 byte). Pilih gambar lain.'];
+        }
+        if ($size > $maks) {
+            $mb = round($size / 1048576, 1);
+            return ['nama' => null, 'error' => 'Ukuran foto terlalu besar (' . $mb . ' MB). Maksimal 2 MB.'];
+        }
+
+        // Jenis file: diperiksa dari ISI file (finfo), bukan dari ekstensi.
+        $mime  = (string) $file->getMimeType();
+        $boleh = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+            'image/gif'  => 'gif',
+            'image/bmp'  => 'bmp',
+        ];
+
+        if (! array_key_exists($mime, $boleh)) {
+            $jenis = $mime !== '' ? $mime : 'tidak dikenal';
+
+            return [
+                'nama'  => null,
+                'error' => 'File yang dipilih bukan gambar yang didukung (terdeteksi: ' . $jenis
+                    . '). Format yang diperbolehkan: JPG, JPEG, PNG, WEBP, GIF, atau BMP.',
+            ];
+        }
+
+        // Pastikan folder tujuan ada dan bisa ditulisi.
         $dir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . $folder;
 
-        if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
+        if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            return ['nama' => null, 'error' => 'Folder uploads/' . $folder . ' gagal dibuat. Periksa izin folder public/uploads.'];
+        }
+
+        if (! is_writable($dir)) {
+            return ['nama' => null, 'error' => 'Folder uploads/' . $folder . ' tidak bisa ditulisi. Periksa izin folder public/uploads.'];
         }
 
         $nama = $folder . '_' . ($id > 0 ? $id . '_' : '') . time() . '_' . bin2hex(random_bytes(3)) . '.' . $boleh[$mime];
-        $file->move($dir, $nama, true);
+
+        try {
+            $file->move($dir, $nama, true);
+        } catch (\Throwable $e) {
+            return ['nama' => null, 'error' => 'Foto gagal disimpan: ' . $e->getMessage()];
+        }
+
+        if (! is_file($dir . DIRECTORY_SEPARATOR . $nama)) {
+            return ['nama' => null, 'error' => 'Foto gagal disimpan ke uploads/' . $folder . '. Periksa izin folder.'];
+        }
 
         return ['nama' => $nama, 'error' => null];
+    }
+}
+
+if (! function_exists('pesan_upload_error')) {
+    /**
+     * Pesan error spesifik berdasarkan kode error upload PHP.
+     */
+    function pesan_upload_error(int $err): string
+    {
+        return match ($err) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE =>
+                'Ukuran foto melebihi batas yang diizinkan server (maksimal 2 MB).',
+            UPLOAD_ERR_PARTIAL =>
+                'Foto gagal diunggah karena transfer terputus. Coba lagi.',
+            UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE =>
+                'Server gagal menyimpan foto. Periksa izin folder sementara PHP.',
+            UPLOAD_ERR_EXTENSION =>
+                'Upload foto dihentikan oleh ekstensi server. Coba format lain.',
+            default =>
+                'Foto gagal diunggah (kode error ' . $err . '). Coba lagi atau pilih gambar lain.',
+        };
     }
 }
 

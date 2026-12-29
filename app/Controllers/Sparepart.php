@@ -94,7 +94,7 @@ class Sparepart extends BaseController
             'kode'            => 'required|max_length[30]',
             'nama'            => 'required|max_length[120]',
             'jenis_kendaraan' => 'required|in_list[roda2,roda4,semua]',
-            'foto'            => 'mime_in[foto,image/jpeg,image/png,image/webp,image/gif]|max_size[foto,2048]',
+            // File foto diperiksa di simpan_foto() agar pesan error spesifik.
         ];
 
         // Cek keunikan kode (kecuali saat edit sendiri)
@@ -104,8 +104,13 @@ class Sparepart extends BaseController
             return redirect()->back()->withInput()->with('error', 'Kode spare part sudah dipakai.');
         }
 
-        if (! $this->validate($rules, ['foto.max_size' => 'Ukuran foto maksimal 2 MB.'])) {
-            return redirect()->back()->withInput()->with('error', 'Periksa kembali data spare part.');
+        if (! $this->validate($rules)) {
+            $pesan = implode(' ', array_unique($this->validator->getErrors()));
+
+            return redirect()->back()->withInput()->with(
+                'error',
+                trim('Periksa kembali data spare part. ' . $pesan)
+            );
         }
 
         $fotoBaru = simpan_foto($this->request->getFile('foto'), 'sparepart', $id);

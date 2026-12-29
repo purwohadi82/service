@@ -171,8 +171,13 @@ $jatuh = $row->next_service_date ? status_jatuh_tempo($row->next_service_date) :
     <a href="<?= site_url('service/create') ?>" class="btn btn-accent flex-fill">
         <i class="bi bi-plus-lg me-1"></i> Input Service Baru
     </a>
+    <a href="<?= site_url('service/edit/' . $row->id) ?>" class="btn btn-outline-primary" title="Ubah catatan service">
+        <i class="bi bi-pencil-square me-1"></i> Ubah
+    </a>
     <form action="<?= site_url('service/delete/' . $row->id) ?>" method="post"
-          data-confirm="Hapus catatan service ini?">
-        <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+          data-confirm="Hapus catatan service ini? Data tidak hilang permanen (soft delete).">
+        <button class="btn btn-outline-danger" type="submit" title="Hapus (soft delete)">
+            <i class="bi bi-trash"></i>
+        </button>
     </form>
 </div>

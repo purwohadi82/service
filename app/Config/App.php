@@ -49,8 +49,8 @@ class App extends BaseConfig
 
         if ($this->isLocalHostname($name)) {
             // Komputer lokal
-            if ($port === '8080') {
-                // php spark serve -> folder public/ disajikan di root
+            if ($port === '8080' || $this->isDevServer()) {
+                // php spark serve (port berapa pun) -> folder public/ disajikan di root
                 $this->baseURL = $scheme . '://' . $host . '/';
             } else {
                 $this->baseURL = $scheme . '://' . $host . '/service/public/';
@@ -61,6 +61,18 @@ class App extends BaseConfig
 
         // Server hosting / domain lain -> root domain
         $this->baseURL = $scheme . '://' . $host . '/';
+    }
+
+    /**
+     * True bila request dilayani PHP built-in development server
+     * (`php spark serve` / `php -S`) — di situ folder public/ selalu
+     * menjadi root, berapa pun port yang dipakai.
+     */
+    private function isDevServer(): bool
+    {
+        $software = strtolower((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''));
+
+        return str_contains($software, 'development server');
     }
 
     /**

@@ -3,11 +3,11 @@ $statusLabel = ['' => 'Semua Status', 'selesai' => 'Selesai', 'diproses' => 'Dip
 ?>
 <div class="d-flex justify-content-between align-items-center mb-2">
     <div>
-        <h1 class="page-title">Monitoring Service</h1>
-        <p class="page-subtitle">Daftar service kendaraan yang sudah dilakukan.</p>
+        <h1 class="page-title">Daftar Input Service</h1>
+        <p class="page-subtitle">Daftar input service kendaraan — tambah, ubah, dan hapus (soft delete).</p>
     </div>
     <a href="<?= site_url('service/create') ?>" class="btn btn-brand btn-sm px-3">
-        <i class="bi bi-plus-lg me-1"></i> Input
+        <i class="bi bi-plus-lg me-1"></i> Tambah
     </a>
 </div>
 
@@ -76,29 +76,43 @@ $statusLabel = ['' => 'Semua Status', 'selesai' => 'Selesai', 'diproses' => 'Dip
         <?php foreach ($rows as $s):
             $jatuh = $s->status === 'selesai' && $s->next_service_date ? status_jatuh_tempo($s->next_service_date) : null;
         ?>
-            <a class="list-row" href="<?= site_url('service/detail/' . $s->id) ?>">
-                <span class="thumb">
-                    <i class="bi <?= $s->jenis === 'roda4' ? 'bi-car-front' : 'bi-bicycle' ?>"></i>
-                </span>
+            <div class="list-row">
+                <a class="row-link" href="<?= site_url('service/detail/' . $s->id) ?>">
+                    <span class="thumb">
+                        <i class="bi <?= $s->jenis === 'roda4' ? 'bi-car-front' : 'bi-bicycle' ?>"></i>
+                    </span>
 
-                <div class="row-main">
-                    <div class="row-title"><?= esc($s->merk . ' ' . ($s->tipe ?? '')) ?></div>
-                    <div class="row-sub">
-                        <?= tanggal_id($s->tanggal) ?>
-                        <?php if ($s->no_pol): ?> &middot; <span class="fw-semibold"><?= esc($s->no_pol) ?></span><?php endif; ?>
+                    <div class="row-main">
+                        <div class="row-title"><?= esc($s->merk . ' ' . ($s->tipe ?? '')) ?></div>
+                        <div class="row-sub">
+                            <?= tanggal_id($s->tanggal) ?>
+                            <?php if ($s->no_pol): ?> &middot; <span class="fw-semibold"><?= esc($s->no_pol) ?></span><?php endif; ?>
+                        </div>
+                        <div class="row-sub"><i class="bi bi-building"></i> <?= esc($s->nama_bengkel ?? '-') ?></div>
+                        <?php if ($jatuh !== null): ?>
+                            <div class="mt-1"><span class="badge <?= $jatuh['class'] ?>"><i class="bi bi-bell"></i> Service berikutnya: <?= tanggal_id($s->next_service_date) ?> (<?= $jatuh['label'] ?>)</span></div>
+                        <?php endif; ?>
                     </div>
-                    <div class="row-sub"><i class="bi bi-building"></i> <?= esc($s->nama_bengkel ?? '-') ?></div>
-                    <?php if ($jatuh !== null): ?>
-                        <div class="mt-1"><span class="badge <?= $jatuh['class'] ?>"><i class="bi bi-bell"></i> Service berikutnya: <?= tanggal_id($s->next_service_date) ?> (<?= $jatuh['label'] ?>)</span></div>
-                    <?php endif; ?>
-                </div>
 
-                <div class="row-end">
-                    <div class="fw-bold" style="color:#0b4a6f;font-size:.92rem"><?= rupiah($s->total_biaya) ?></div>
-                    <div class="mt-1"><?= badge_status($s->status) ?></div>
-                    <div class="text-muted" style="font-size:.72rem"><?= rupiah($s->biaya_jasa) ?> jasa</div>
+                    <div class="row-end">
+                        <div class="fw-bold" style="color:#0b4a6f;font-size:.92rem"><?= rupiah($s->total_biaya) ?></div>
+                        <div class="mt-1"><?= badge_status($s->status) ?></div>
+                        <div class="text-muted" style="font-size:.72rem"><?= rupiah($s->biaya_jasa) ?> jasa</div>
+                    </div>
+                </a>
+
+                <div class="row-actions">
+                    <a href="<?= site_url('service/edit/' . $s->id) ?>" class="btn btn-outline-primary btn-sm" title="Ubah data service">
+                        <i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline ms-1">Ubah</span>
+                    </a>
+                    <form action="<?= site_url('service/delete/' . $s->id) ?>" method="post"
+                          data-confirm="Hapus data service ini? Data tidak hilang permanen (soft delete).">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus data service">
+                            <i class="bi bi-trash3"></i><span class="d-none d-sm-inline ms-1">Hapus</span>
+                        </button>
+                    </form>
                 </div>
-            </a>
+            </div>
         <?php endforeach; ?>
     </div>
 
