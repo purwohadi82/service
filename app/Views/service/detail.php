@@ -4,6 +4,7 @@ foreach ($items as $i) {
     $subtotalParts += (float) $i->subtotal;
 }
 $jatuh = $row->next_service_date ? status_jatuh_tempo($row->next_service_date) : null;
+$bukti = $bukti ?? [];
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -127,6 +128,122 @@ $jatuh = $row->next_service_date ? status_jatuh_tempo($row->next_service_date) :
     <?php endif; ?>
 </div>
 
+<!-- Bukti pembayaran -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-credit-card me-1"></i> Bukti Pembayaran</div>
+
+    <?php if ($bukti === []): ?>
+        <div class="p-3 small text-muted">
+            Belum ada bukti pembayaran. Unggah foto transfer, struk, atau kuitansi PDF
+            pada formulir di bawah.
+        </div>
+    <?php else: ?>
+        <?php foreach ($bukti as $b):
+            $isGambar  = str_starts_with((string) $b->mime_type, 'image/');
+            $pathFile  = FCPATH . 'uploads/bukti_pembayaran/' . basename((string) $b->nama_file);
+            $adaFile   = is_file($pathFile);
+            ?>
+            <div class="list-row">
+                <a class="thumb" href="<?= site_url('service/bukti/lihat/' . (int) $b->id) ?>"
+                   target="_blank" rel="noopener" title="Lihat bukti pembayaran">
+                    <?php if ($isGambar && $adaFile): ?>
+                        <img src="<?= base_url('uploads/bukti_pembayaran/' . rawurlencode($b->nama_file)) ?>"
+                             alt="<?= esc($b->nama_asli ?? 'Bukti pembayaran') ?>">
+                    <?php else: ?>
+                        <i class="bi <?= $isGambar ? 'bi-image' : 'bi-file-earmark-pdf' ?>"></i>
+                    <?php endif; ?>
+                </a>
+
+                <div class="row-main">
+                    <div class="row-title"><?= esc($b->nama_asli ?? $b->nama_file) ?></div>
+                    <div class="row-sub">
+                        <?= tanggal_id((string) $b->created_at, true) ?><?= $b->keterangan ? ' &middot; ' . esc($b->keterangan) : '' ?><?= (int) $b->ukuran > 0 ? ' &middot; ' . number_format((int) $b->ukuran / 1024, 1, ',', '.') . ' KB' : '' ?>
+                        <div class="mt-1">
+                            <a href="<?= site_url('service/bukti/lihat/' . (int) $b->id) ?>"
+                               target="_blank" rel="noopener" class="text-decoration-none">
+                                <i class="bi bi-eye me-1"></i>Lihat
+                            </a>
+                            <span class="mx-1">&middot;</span>
+                            <a href="<?= site_url('service/bukti/unduh/' . (int) $b->id) ?>" class="text-decoration-none">
+                                <i class="bi bi-download me-1"></i>Unduh
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row-actions">
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-bukti-edit="<?= (int) $b->id ?>" title="Ubah bukti pembayaran">
+                        <i class="bi bi-pencil-square"></i>
+                        <span class="d-none d-sm-inline ms-1">Ubah</span>
+                    </button>
+
+                    <form action="<?= site_url('service/bukti/delete/' . (int) $b->id) ?>" method="post"
+                          data-confirm="Hapus bukti pembayaran ini? File ikut dihapus dari server.">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus bukti pembayaran">
+                            <i class="bi bi-trash3"></i>
+                            <span class="d-none d-sm-inline ms-1">Hapus</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Form ubah: tersembunyi sampai tombol Ubah diklik -->
+            <form id="buktiEdit<?= (int) $b->id ?>" class="d-none px-3 pb-3 pt-2" style="background:#fbfcfe"
+                  action="<?= site_url('service/bukti/edit/' . (int) $b->id) ?>" method="post"
+                  enctype="multipart/form-data">
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-sm-5">
+                        <label class="form-label" for="buktiFile<?= (int) $b->id ?>">
+                            Ganti file <span class="text-muted fw-normal">(opsional)</span>
+                        </label>
+                        <input type="file" class="form-control form-control-sm" id="buktiFile<?= (int) $b->id ?>"
+                               name="bukti" accept="image/*,.pdf">
+                    </div>
+                    <div class="col-12 col-sm-5">
+                        <label class="form-label" for="buktiKet<?= (int) $b->id ?>">Keterangan</label>
+                        <input type="text" class="form-control form-control-sm" id="buktiKet<?= (int) $b->id ?>"
+                               name="keterangan_<?= (int) $b->id ?>" maxlength="255"
+                               value="<?= esc(old('keterangan_' . (int) $b->id, $b->keterangan ?? '')) ?>">
+                    </div>
+                    <div class="col-12 col-sm-2 d-grid">
+                        <button type="submit" class="btn btn-brand btn-sm">
+                            <i class="bi bi-save me-1"></i>Simpan
+                        </button>
+                    </div>
+                </div>
+                <div class="form-text mb-0">Kosongkan file bila hanya ingin mengubah keterangan.</div>
+            </form>
+        <?php endforeach; ?>
+    <?php endif; ?>
+
+    <div class="card-body">
+        <div class="form-text mb-2">
+            Format: JPG, JPEG, PNG, WEBP, GIF, BMP, atau PDF. Maksimal 5 MB per file.
+        </div>
+
+        <form action="<?= site_url('service/bukti/upload/' . (int) $row->id) ?>" method="post"
+              enctype="multipart/form-data" class="row g-2">
+            <div class="col-12 col-sm-5">
+                <label class="form-label req" for="buktiBaru">File bukti</label>
+                <input type="file" class="form-control" id="buktiBaru" name="bukti"
+                       accept="image/*,.pdf" required>
+            </div>
+            <div class="col-12 col-sm-5">
+                <label class="form-label" for="buktiKeterangan">Keterangan</label>
+                <input type="text" class="form-control" id="buktiKeterangan" name="keterangan"
+                       maxlength="255" placeholder="Contoh: Transfer BCA 01 Jan"
+                       value="<?= esc(old('keterangan')) ?>">
+            </div>
+            <div class="col-12 col-sm-2 d-grid">
+                <button type="submit" class="btn btn-accent">
+                    <i class="bi bi-upload me-1"></i>Unggah
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Ubah status -->
 <div class="card mb-3">
     <div class="card-body">
@@ -181,3 +298,22 @@ $jatuh = $row->next_service_date ? status_jatuh_tempo($row->next_service_date) :
         </button>
     </form>
 </div>
+
+<script>
+    // Buka/tutup form ubah bukti pembayaran per baris.
+    (function () {
+        'use strict';
+
+        var tombol = document.querySelectorAll('[data-bukti-edit]');
+        if (tombol.length === 0) { return; }
+
+        tombol.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var form = document.getElementById('buktiEdit' + btn.getAttribute('data-bukti-edit'));
+                if (form) {
+                    form.classList.toggle('d-none');
+                }
+            });
+        });
+    })();
+</script>
