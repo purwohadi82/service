@@ -147,7 +147,30 @@ CREATE TABLE `service_item` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ------------------------------------------------------------
--- 7. Setting notifikasi service berikutnya (per kendaraan)
+-- 7. Bukti pembayaran per service (lampiran)
+-- ------------------------------------------------------------
+CREATE TABLE `service_bukti_bayar` (
+  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `service_id`  INT UNSIGNED NOT NULL,
+  `user_id`     INT UNSIGNED NOT NULL,
+  `nama_file`   VARCHAR(255) NOT NULL,
+  `nama_asli`   VARCHAR(255) DEFAULT NULL,
+  `mime_type`   VARCHAR(100) DEFAULT NULL,
+  `ukuran`      INT UNSIGNED NOT NULL DEFAULT 0,
+  `keterangan`  VARCHAR(255) DEFAULT NULL,
+  `created_at`  DATETIME DEFAULT NULL,
+  `updated_at`  DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_service_bukti_service` (`service_id`),
+  KEY `idx_service_bukti_user` (`user_id`),
+  CONSTRAINT `fk_service_bukti_service` FOREIGN KEY (`service_id`)
+    REFERENCES `service` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_service_bukti_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ------------------------------------------------------------
+-- 8. Setting notifikasi service berikutnya (per kendaraan)
 -- ------------------------------------------------------------
 CREATE TABLE `notifikasi` (
   `id`                INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -171,7 +194,7 @@ CREATE TABLE `notifikasi` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ------------------------------------------------------------
--- 8. Input tekanan ban (tekanan ban & riwayat monitoring)
+-- 9. Input tekanan ban (tekanan ban & riwayat monitoring)
 -- ------------------------------------------------------------
 CREATE TABLE `tekanan_ban` (
   `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,

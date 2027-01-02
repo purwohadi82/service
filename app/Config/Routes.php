@@ -49,6 +49,13 @@ $routes->post('service/delete/(:num)', 'Service::delete/$1');   // soft delete
 $routes->post('service/status/(:num)', 'Service::status/$1');
 $routes->get('service/api/kendaraan/(:num)', 'Service::apiKendaraan/$1'); // data kendaraan (json)
 
+// --- Bukti pembayaran (lampiran pada halaman detail service) ---
+$routes->post('service/bukti/upload/(:num)', 'Service::buktiUpload/$1'); // tambah
+$routes->post('service/bukti/edit/(:num)', 'Service::buktiEdit/$1');     // ubah file/keterangan
+$routes->post('service/bukti/delete/(:num)', 'Service::buktiDelete/$1'); // hapus
+$routes->get('service/bukti/lihat/(:num)', 'Service::buktiLihat/$1');    // lihat di browser
+$routes->get('service/bukti/unduh/(:num)', 'Service::buktiUnduh/$1');    // unduh file
+
 // --- Setting notifikasi service berikutnya ---
 $routes->get('notifikasi', 'Notifikasi::index');
 $routes->post('notifikasi/save', 'Notifikasi::save');
